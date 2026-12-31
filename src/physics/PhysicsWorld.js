@@ -9,6 +9,7 @@ export class PhysicsWorld {
     this.accumulator = 0;
     this.ready = false;
     this.staticColliders = new Map();
+    this.dynamicBodies = [];
     this.characterController = null;
   }
 
@@ -45,6 +46,41 @@ export class PhysicsWorld {
     // A broad ground plane keeps the character controller grounded.
     const floor = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0, -0.08, 0));
     this.world.createCollider(RAPIER.ColliderDesc.cuboid(100, 0.08, 100).setFriction(1), floor);
+  }
+
+  /** Create gravity-driven rigid bodies for movable world props. */
+  addDynamicBodies(definitions = []) {
+    if (!this.ready) throw new Error('PhysicsWorld is not initialized');
+    for (const definition of definitions) {
+      const { x, y, z } = definition.position;
+      const rotationY = definition.rotationY ?? 0;
+      const body = this.world.createRigidBody(
+        RAPIER.RigidBodyDesc.dynamic()
+          .setTranslation(x, y, z)
+          .setRotation({ x: 0, y: Math.sin(rotationY / 2), z: 0, w: Math.cos(rotationY / 2) })
+          .setLinearDamping(0.35)
+          .setAngularDamping(0.8)
+          .setCcdEnabled(true)
+      );
+      const collider = this.world.createCollider(
+        RAPIER.ColliderDesc.cuboid(
+          definition.halfExtents.x,
+          definition.halfExtents.y,
+          definition.halfExtents.z,
+        ).setFriction(0.9).setRestitution(0.02),
+        body,
+      );
+      this.dynamicBodies.push({ ...definition, body, collider });
+    }
+  }
+
+  syncDynamicVisuals() {
+    for (const item of this.dynamicBodies) {
+      const p = item.body.translation();
+      const q = item.body.rotation();
+      item.object.position.set(p.x, p.y - item.halfExtents.y, p.z);
+      item.object.quaternion.set(q.x, q.y, q.z, q.w);
+    }
   }
 
   createPlayer(x = 0, z = 0) {
@@ -88,6 +124,7 @@ export class PhysicsWorld {
       this.world.step();
       this.accumulator -= FIXED_STEP;
     }
+    this.syncDynamicVisuals();
   }
 
   dispose() {
@@ -97,6 +134,7 @@ export class PhysicsWorld {
     this.ready = false;
     this.accumulator = 0;
     this.staticColliders.clear();
+    this.dynamicBodies.length = 0;
     this.characterController = null;
   }
 }
