@@ -9,6 +9,7 @@ import { Clouds } from '../world/Clouds.js';
 import { Trees } from '../world/Trees.js';
 import { Props } from '../world/Props.js';
 import { InteriorDetails } from '../world/InteriorDetails.js';
+import { createVintageRadio } from '../world/Radio.js';
 import { Nav } from '../enemy/Nav.js';
 import { Watcher } from '../enemy/Watcher.js';
 import { spatialSound } from '../world/Acoustics.js';
@@ -52,10 +53,11 @@ export class Arrival {
     const paper = new THREE.MeshStandardMaterial({ color: 0xbfae86, roughness: 1, emissive: 0x2a2416 });
     const brass = new THREE.MeshStandardMaterial({ color: 0x9c7430, metalness: 0.8, roughness: 0.55, emissive: 0x1c1304 });
 
-    this.recorder = env.box(0.45, 0.14, 0.3, metal, -9.8, 0.93, 9, { parent: scene });
-    const led = new THREE.Mesh(new THREE.SphereGeometry(0.025), new THREE.MeshBasicMaterial({ color: 0xff3320 }));
-    led.position.set(0.15, 0.09, 0.08);
-    this.recorder.add(led);
+    // A fully modeled wooden tabletop radio replaces the placeholder box and LED.
+    this.recorder = createVintageRadio();
+    this.recorder.position.set(-9.8, 0.87, 9);
+    this.recorder.rotation.y = -0.12;
+    scene.add(this.recorder);
 
     this.key = new THREE.Group();
     this.key.position.set(10, 0.89, -4);
