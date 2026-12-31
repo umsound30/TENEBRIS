@@ -23,7 +23,7 @@ export class Arrival {
     const { scene, camera } = game.view;
     const m = game.assets.materials;
 
-    this.env = new Environment(scene, m);
+    this.env = new Environment(scene, m, game.assets.models);
     this.lighting = new Lighting(scene);
     this.weather = new Weather(scene, camera);
     this.colliders = this.env.colliders;
@@ -278,7 +278,7 @@ export class Arrival {
       color: 0xb8a89a,
     });
     bark.normalScale.set(0.7, 0.7);
-    new Trees(scene, env.trees, bark, this.vegetation.uniforms);
+    new Trees(scene, env.trees, bark, this.vegetation.uniforms, game.assets.models.tree);
     this.clouds = new Clouds(scene, camera);
     this.watcher = new Watcher(game, new Nav(this.colliders, this.doors));
 
