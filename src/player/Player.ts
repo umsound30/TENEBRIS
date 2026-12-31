@@ -34,6 +34,8 @@ export class Player {
   noiseLevel = 0;
   stamina = 100;
   sprintRecoveryDelay = 0;
+  hiding = false;
+  hidePosition: any = null;
   physicsCharacter: any = null;
 
   constructor(game: GameContext) {
@@ -55,6 +57,8 @@ export class Player {
       noiseLevel: 0,
       stamina: 100,
       sprintRecoveryDelay: 0,
+      hiding: false,
+      hidePosition: null,
       height: 0,
       vy: 0,
       grounded: true,
@@ -67,6 +71,34 @@ export class Player {
         true,
       );
     }
+    this.apply(0);
+  }
+
+  enterHide(position: { x: number; z: number; yaw?: number }): void {
+    if (this.hiding) return;
+    this.hiding = true;
+    this.hidePosition = position;
+    this.x = position.x;
+    this.z = position.z;
+    this.yaw = position.yaw ?? Math.PI;
+    this.pitch = 0;
+    this.crouched = true;
+    this.height = 0;
+    this.vy = 0;
+    this.grounded = true;
+    this.eye = CROUCH_EYE;
+    this.noiseLevel = Math.max(this.noiseLevel, 0.18);
+    this.game.hud.toast('You are hidden. Stay quiet. Press E to leave.');
+    this.apply(0);
+  }
+
+  exitHide(): void {
+    if (!this.hiding) return;
+    this.hiding = false;
+    this.hidePosition = null;
+    this.crouched = false;
+    this.eye = CROUCH_EYE;
+    this.game.hud.toast('You leave the hiding place.');
     this.apply(0);
   }
 
@@ -127,6 +159,12 @@ export class Player {
   }
 
   update(dt: number): void {
+    if (this.hiding) {
+      this.noiseLevel = Math.max(0, this.noiseLevel - dt * 0.65);
+      this.stamina = Math.min(100, this.stamina + dt * 12);
+      this.apply(0);
+      return;
+    }
     const verticalDelta = this.fall(dt);
     const controls = this.game.controls;
     let forward =
