@@ -327,7 +327,9 @@ export class Arrival {
     door.speed = player.crouched ? 1.4 : 3;
     const source = spatialSound(door.hinge.position.x, door.hinge.position.z, player.x, player.z, player.yaw, 18);
     g.audio.creak((player.crouched ? 0.25 : 1) * Math.max(0.12, source.gain), source.pan);
-    g.noise(door.hinge.position.x, door.hinge.position.z, player.crouched ? 3.5 : 13);
+    g.noise(door.hinge.position.x, door.hinge.position.z, player.crouched ? 3.5 : 13, {
+      kind: 'door', confidence: player.crouched ? 0.28 : 0.76,
+    });
   }
 
   restoreDoors(states) {
