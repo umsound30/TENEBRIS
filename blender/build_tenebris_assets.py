@@ -473,6 +473,87 @@ def build_rock():
     bevel.segments = 2
     rock.modifiers.new("Weighted normals", "WEIGHTED_NORMAL")
 
+
+def build_fence_panel():
+    clear_scene()
+    materials()
+    made = []
+    # A weather-worn two-rail panel with split, uneven oak posts and hand-forged nails.
+    for x in (-0.46, 0.46):
+        post = cube("Rough hewn fence upright", (x, 0, 0.48), (0.105, 0.14, 1.02), BARK, 0.018)
+        post.rotation_euler[1] = (0.025 if x < 0 else -0.018)
+        made.append(post)
+        cap = cube("Cut end grain cap", (x, 0, 1.0), (0.13, 0.17, 0.09), WOOD, 0.018)
+        made.append(cap)
+    for z in (0.34, 0.72):
+        made.append(cube("Split rough fence rail", (0, 0, z), (0.92, 0.095, 0.13), WOOD, 0.018))
+    for x in (-0.46, 0.46):
+        for z in (0.34, 0.72):
+            made.append(sphere("Forged square nail head", (x, -0.078, z), (0.025, 0.012, 0.025), IRON, 12, 8))
+    export_asset("fence_panel", made)
+
+def build_gravestone():
+    clear_scene()
+    materials()
+    made = []
+    made.append(cube("Buried stone footing", (0, 0, 0.09), (0.66, 0.34, 0.18), STONE, 0.045))
+    body = cube("Eroded limestone headstone", (0, 0, 0.48), (0.56, 0.16, 0.78), STONE, 0.075)
+    made.append(body)
+    made.append(sphere("Rounded worn crown", (0, 0, 0.86), (0.28, 0.085, 0.22), STONE, 24, 16))
+    # Recessed central plaque and restrained carved cross.
+    made.append(cube("Inset inscription panel", (0, -0.086, 0.49), (0.37, 0.018, 0.48), PLASTER, 0.025))
+    made.append(cube("Carved cross upright", (0, -0.101, 0.56), (0.035, 0.012, 0.23), BARK, 0.008))
+    made.append(cube("Carved cross arm", (0, -0.102, 0.59), (0.15, 0.012, 0.035), BARK, 0.008))
+    export_asset("gravestone", made)
+
+def build_woodpile():
+    clear_scene()
+    materials()
+    made = []
+    # Individually cut logs with visible bark, pale end grain and offset stacking.
+    for row in range(4):
+        count = 6 - row
+        for i in range(count):
+            x = (i - (count - 1) / 2) * 0.27
+            z = 0.13 + row * 0.23
+            log = cylinder("Stacked split log", (x, 0, z), 0.13, 1.1, BARK, 16, axis="Y")
+            made.append(log)
+            for end in (-0.555, 0.555):
+                disk = cylinder("Exposed pale cut end", (x, end, z), 0.108, 0.012, WOOD, 16, axis="Y")
+                made.append(disk)
+    export_asset("woodpile", made)
+
+def build_hay_bale():
+    clear_scene()
+    materials()
+    made = []
+    bale = cube("Compressed irregular hay bale", (0, 0, 0.33), (1.2, 0.7, 0.65), LEAF, 0.12)
+    made.append(bale)
+    straw = make_mat("Dry straw fibres", (0.48, 0.36, 0.12), 0.98)
+    # Dozens of short strands follow the bale surface and catch grazing light.
+    for i in range(48):
+        x = -0.52 + (i % 12) * 0.095
+        z = 0.08 + (i // 12) * 0.17
+        strand = between("Loose straw fibre", (x, -0.36, z), (x + 0.035 * math.sin(i), -0.365, z + 0.12), 0.006, straw, 0.003, 6)
+        made.append(strand)
+    for x in (-0.34, 0, 0.34):
+        made.append(between("Twisted binding twine", (x, -0.37, 0.05), (x, -0.37, 0.62), 0.012, BARK, 0.01, 8))
+    export_asset("hay_bale", made)
+
+def build_lamp_post():
+    clear_scene()
+    materials()
+    made = []
+    made.append(cylinder("Cast iron lamp column", (0, 0, 1.35), 0.065, 2.7, IRON, 20, radius_top=0.035))
+    made.append(cylinder("Flared cast iron foot", (0, 0, 0.13), 0.17, 0.26, IRON, 20, radius_top=0.09))
+    made.append(between("Curved lamp arm", (0, 0, 2.58), (0.48, 0, 2.9), 0.035, IRON, 0.025, 12))
+    made.append(cylinder("Lantern lower housing", (0.48, 0, 2.68), 0.16, 0.12, IRON, 16))
+    made.append(cylinder("Lantern upper cap", (0.48, 0, 2.99), 0.16, 0.1, IRON, 16))
+    made.append(sphere("Warm frosted lantern glass", (0.48, 0, 2.83), (0.105, 0.105, 0.14), GLASS, 20, 14))
+    made.append(torus("Lantern lower rim", (0.48, 0, 2.73), 0.13, 0.018, IRON))
+    made.append(torus("Lantern upper rim", (0.48, 0, 2.93), 0.13, 0.018, IRON))
+    export_asset("lamp_post", made)
+
 def build_watcher():
     clear_scene()
     materials()
@@ -667,6 +748,11 @@ def main():
     export_simple("well", build_well)
     export_simple("scarecrow", build_scarecrow)
     export_simple("rock", build_rock)
+    build_fence_panel()
+    build_gravestone()
+    build_woodpile()
+    build_hay_bale()
+    build_lamp_post()
     build_watcher()
     # The radio has its own dedicated Blender script and is rebuilt last.
     runpy.run_path(os.path.join(ROOT, "blender", "build_interior_assets.py"))
