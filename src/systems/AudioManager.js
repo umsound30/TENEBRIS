@@ -268,17 +268,32 @@ export class AudioManager {
     if (!this.ctx || !playing) return;
     if (indoors > 0.6) {
       this.nextRoomEvent -= dt;
+      this.nextWoodEvent -= dt;
       if (this.nextRoomEvent <= 0) {
         const pan = (Math.random() - 0.5) * 1.1;
         this.drip(0.7 + Math.random() * 0.35, pan);
         this.nextRoomEvent = 11 + Math.random() * 17;
       }
+      if (this.nextWoodEvent <= 0) {
+        this.woodKnock(0.75 + Math.random() * 0.35, (Math.random() - 0.5) * 1.1);
+        this.nextWoodEvent = 29 + Math.random() * 31;
+      }
     } else {
       this.nextOutdoorEvent -= dt;
+      this.nextWindEvent -= dt;
+      this.nextWoodEvent -= dt;
       if (this.nextOutdoorEvent <= 0) {
         const pan = (Math.random() - 0.5) * 1.45;
         this.distantCreak(0.8 + Math.random() * 0.4, pan);
         this.nextOutdoorEvent = 20 + Math.random() * 25;
+      }
+      if (this.nextWindEvent <= 0) {
+        this.windHowl(0.7 + Math.random() * 0.4, (Math.random() - 0.5) * 1.5);
+        this.nextWindEvent = 22 + Math.random() * 29;
+      }
+      if (this.nextWoodEvent <= 0) {
+        this.woodKnock(0.65 + Math.random() * 0.3, (Math.random() - 0.5) * 1.6);
+        this.nextWoodEvent = 34 + Math.random() * 42;
       }
     }
   }
