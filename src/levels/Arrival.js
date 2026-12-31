@@ -78,16 +78,109 @@ export class Arrival {
     env.box(1.2, 5.2, 1.4, m.stone, 2.8, 2.6, -18, { solid: true });
     env.box(6.8, 0.8, 1.4, m.stone, 0, 5.6, -18);
 
-    const iron = new THREE.MeshStandardMaterial({ color: 0x262729, metalness: 0.7, roughness: 0.55 });
+    const iron = new THREE.MeshStandardMaterial({
+      color: 0x202326,
+      metalness: 0.82,
+      roughness: 0.38,
+    });
+    const wornIron = new THREE.MeshStandardMaterial({
+      color: 0x41403a,
+      metalness: 0.68,
+      roughness: 0.62,
+    });
+    const gateBolt = new THREE.SphereGeometry(0.045, 10, 8);
+    const spearTip = new THREE.ConeGeometry(0.072, 0.22, 7);
+    const collar = new THREE.TorusGeometry(0.064, 0.014, 6, 14);
+    const scroll = new THREE.TorusGeometry(0.32, 0.032, 7, 24);
+
     this.leaves = [-1, 1].map((s) => {
       const hinge = new THREE.Group();
       hinge.position.set(s * 2.2, 0, -18);
-      for (let i = 0; i < 8; i++) env.box(0.07, 3.6, 0.07, iron, -s * (0.14 + i * 0.28), 1.8, 0, { parent: hinge });
-      for (const y of [0.4, 1.8, 3.2]) env.box(2.2, 0.09, 0.09, iron, -s * 1.1, y, 0, { parent: hinge });
+
+      for (let i = 0; i < 8; i++) {
+        const x = -s * (0.14 + i * 0.28);
+        env.box(0.07, 3.6, 0.07, iron, x, 1.8, 0, { parent: hinge });
+
+        const point = new THREE.Mesh(spearTip, iron);
+        point.position.set(x, 3.72, 0);
+        point.castShadow = true;
+        hinge.add(point);
+
+        for (const y of [0.42, 3.17]) {
+          const ring = new THREE.Mesh(collar, wornIron);
+          ring.rotation.x = Math.PI / 2;
+          ring.position.set(x, y, 0);
+          ring.castShadow = true;
+          hinge.add(ring);
+        }
+      }
+
+      for (const y of [0.4, 1.8, 3.2]) {
+        env.box(2.2, 0.11, 0.12, iron, -s * 1.1, y, 0, { parent: hinge });
+      }
+
+      // A diagonal brace, double hinge straps and aged rivets give the leaf a
+      // forged, load-bearing construction rather than a flat grid of bars.
+      const brace = env.box(2.45, 0.075, 0.11, wornIron, -s * 1.08, 1.8, 0.075, { parent: hinge });
+      brace.rotation.z = Math.atan2(2.55, -s * 2.2);
+
+      for (const y of [0.58, 1.78, 2.98]) {
+        env.box(0.17, 0.5, 0.14, wornIron, 0, y, 0.09, { parent: hinge });
+        for (const side of [-1, 1]) {
+          const rivet = new THREE.Mesh(gateBolt, iron);
+          rivet.position.set(side * 0.055, y, 0.18);
+          rivet.castShadow = true;
+          hinge.add(rivet);
+        }
+      }
+
+      const ornament = new THREE.Mesh(scroll, wornIron);
+      ornament.position.set(-s * 1.12, 1.8, 0.09);
+      ornament.castShadow = true;
+      hinge.add(ornament);
+
       scene.add(hinge);
       return hinge;
     });
-    this.lock = env.box(0.26, 0.3, 0.14, new THREE.MeshStandardMaterial({ color: 0x6e5a32, metalness: 0.5, roughness: 0.8 }), 0, 1.45, -17.9, { parent: scene });
+
+    // Cut-stone caps and bases finish the gate piers.
+    for (const x of [-2.8, 2.8]) {
+      env.box(1.52, 0.24, 1.72, m.stone, x, 5.32, -18);
+      env.box(1.52, 0.22, 1.72, m.stone, x, 0.12, -18);
+    }
+
+    const brass = new THREE.MeshStandardMaterial({
+      color: 0x8e6c35,
+      metalness: 0.72,
+      roughness: 0.42,
+    });
+    this.lock = env.box(
+      0.28, 0.32, 0.16,
+      brass, 0, 1.45, -17.9,
+      { parent: scene },
+    );
+
+    const shackle = new THREE.Mesh(
+      new THREE.TorusGeometry(0.105, 0.022, 8, 20),
+      iron,
+    );
+    shackle.position.set(0, 0.2, 0.015);
+    this.lock.add(shackle);
+
+    const keyholePlate = new THREE.Mesh(
+      new THREE.BoxGeometry(0.12, 0.16, 0.025),
+      wornIron,
+    );
+    keyholePlate.position.set(0, -0.035, 0.095);
+    this.lock.add(keyholePlate);
+
+    const keyhole = new THREE.Mesh(
+      new THREE.CircleGeometry(0.025, 12),
+      new THREE.MeshBasicMaterial({ color: 0x101214 }),
+    );
+    keyhole.position.set(0, -0.035, 0.11);
+    this.lock.add(keyhole);
+
     this.gateCollider = env.collide(0, -18, 4.4, 0.4);
 
     // Boundaries, so the player cannot wander into the void.
