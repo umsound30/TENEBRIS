@@ -16,6 +16,25 @@ export class Props {
     this.hideSpots = [];
   }
 
+  authoredModel(name, parent, x, y, z, rotationY = 0, scale = 1) {
+    const asset = this.env.models?.[name];
+    if (!asset?.scene) return null;
+    const model = asset.scene.clone(true);
+    model.name = `TENEBRIS_Blender_${name}`;
+    model.position.set(x, y, z);
+    model.rotation.y = rotationY;
+    model.scale.setScalar(scale);
+    model.traverse((object) => {
+      if (object.isMesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+        object.raycast = () => {};
+      }
+    });
+    parent.add(model);
+    return model;
+  }
+
   random() {
     // A seeded generator keeps furniture and clutter in the same place every run.
     this.seed = (this.seed * 1664525 + 1013904223) >>> 0;
@@ -102,6 +121,10 @@ export class Props {
   }
 
   bed(x, z) {
+    if (this.authoredModel('bed', this.env.statics, x, 0, z)) {
+      this.env.collide(x, z, 2.1, 1.05);
+      return;
+    }
     const wood = this.env.m.wood;
     const bark = this.env.m.bark;
     this.box(2, 0.3, 1, wood, x, 0.3, z);
@@ -179,6 +202,14 @@ export class Props {
     const g = fallen
       ? new THREE.Group()
       : this.dynamicObject(x, 0, z, { x: 0.29, y: 0.42, z: 0.29 }, ry);
+    if (this.authoredModel('chair', g, 0, 0, 0)) {
+      if (fallen) {
+        g.position.set(x, 0.22, z);
+        g.rotation.set(Math.PI / 2, ry, 0, 'YXZ');
+        this.env.statics.add(g);
+      }
+      return;
+    }
     const wood = this.env.m.wood;
     const bark = this.env.m.bark;
     const part = (w, h, d, px, py, pz, material = wood, radius = 0) => {
@@ -235,6 +266,7 @@ export class Props {
   }
 
   shelf(x, z, length = 1.8) {
+    if (this.authoredModel('shelf', this.env.statics, x, 0, z, 0, length / 1.9)) return;
     const { wood, bark } = this.env.m;
     // Two thick shelves, a backboard, carved edge lips and forged wall brackets.
     for (const y of [1.2, 1.75]) {
@@ -265,6 +297,20 @@ export class Props {
   }
 
   wardrobe(x, z) {
+    if (this.authoredModel('wardrobe', this.env.statics, x, 0, z)) {
+      this.env.collide(x, z, 1.1, 0.55);
+      const hideSpot = new THREE.Mesh(
+        new THREE.BoxGeometry(0.88, 1.75, 0.12),
+        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.001, depthWrite: false }),
+      );
+      hideSpot.name = 'Wardrobe_Hide_Interaction';
+      hideSpot.position.set(x, 1.0, z + 0.37);
+      hideSpot.userData.hidePosition = { x, z: z + 0.92, yaw: 0 };
+      hideSpot.raycast = THREE.Mesh.prototype.raycast;
+      this.env.scene.add(hideSpot);
+      this.hideSpots.push(hideSpot);
+      return hideSpot;
+    }
     const { wood, bark } = this.env.m;
     this.box(1.1, 2.1, 0.55, wood, x, 1.05, z);
     this.box(1.2, 0.12, 0.62, bark, x, 2.16, z);
@@ -309,6 +355,10 @@ export class Props {
   }
 
   chest(x, z) {
+    if (this.authoredModel('chest', this.env.statics, x, 0, z)) {
+      this.env.collide(x, z, 0.96, 0.6);
+      return;
+    }
     const { wood, bark } = this.env.m;
     // Raised planked lid, recessed body panels and dark corner joinery.
     this.box(0.92, 0.43, 0.54, wood, x, 0.235, z);
