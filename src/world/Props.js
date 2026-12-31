@@ -208,9 +208,9 @@ export class Props {
     );
     hideSpot.name = 'Wardrobe_Hide_Interaction';
     hideSpot.position.set(x, 1.0, z + 0.37);
-    hideSpot.userData.hidePosition = { x, z: z + 0.92, yaw: Math.PI };
+    hideSpot.userData.hidePosition = { x, z: z + 0.92, yaw: 0 };
     hideSpot.raycast = THREE.Mesh.prototype.raycast;
-    this.env.statics.add(hideSpot);
+    this.env.scene.add(hideSpot);
     this.hideSpots.push(hideSpot);
     return hideSpot;
   }
