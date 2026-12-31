@@ -6,8 +6,9 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 /** One tapering, crooked limb made of rings, with child branches along it. */
 function limb(parts, tips, start, dir, length, radius, depth) {
-  const SEG = depth > 1 ? 6 : 4;
-  const SIDES = depth > 2 ? 10 : 5;
+  // More rings and a fuller cross-section remove the low-poly trunk silhouette.
+  const SEG = depth > 1 ? 10 : depth === 1 ? 7 : 5;
+  const SIDES = depth > 2 ? 14 : depth === 2 ? 9 : 6;
   const position = [];
   const uv = [];
   const index = [];
@@ -24,7 +25,11 @@ function limb(parts, tips, start, dir, length, radius, depth) {
     const flare = depth === 3 && s === 0 ? 1.8 : 1;
     for (let k = 0; k <= SIDES; k++) {
       const a = (k / SIDES) * Math.PI * 2;
-      const rough = k === SIDES ? 1 : 0.88 + ((k * 7 + s * 3) % 5) * 0.06;
+      const rough = k === SIDES
+        ? 1
+        : 0.86
+          + Math.sin(k * 7.13 + s * 2.71 + depth * 1.9) * 0.075
+          + Math.cos(k * 3.7 - s * 1.3) * 0.035;
       const p = point.clone()
         .addScaledVector(side, Math.cos(a) * r * flare * rough)
         .addScaledVector(other, Math.sin(a) * r * flare * rough);
@@ -74,14 +79,30 @@ export class Trees {
     const variants = [0, 1, 2, 3].map((n) => {
       const parts = [];
       const tips = [];
-      limb(parts, tips, new THREE.Vector3(), UP, 3.6 + Math.random(), 0.24, 3);
-      // Two variants are dead; two still carry dark foliage.
-      const leaves = n < 2 ? null : leafCards(150, (i) => {
+      limb(parts, tips, new THREE.Vector3(), UP, 3.8 + Math.random() * 0.8, 0.27, 3);
+
+      // Buttress roots broaden into the ground, breaking up the cone-like trunk base.
+      for (let root = 0; root < 7; root++) {
+        const angle = (root / 7) * Math.PI * 2 + Math.random() * 0.2;
+        const direction = new THREE.Vector3(
+          Math.cos(angle),
+          -0.18 - Math.random() * 0.08,
+          Math.sin(angle),
+        );
+        limb(parts, tips, new THREE.Vector3(0, 0.16, 0), direction, 0.72 + Math.random() * 0.32, 0.13, 0);
+      }
+
+      // Release the source branches once their shared trunk mesh has been built.
+      const wood = mergeGeometries(parts, false);
+      for (const part of parts) part.dispose();
+
+      // Two variants are dead; two still carry layered, denser foliage.
+      const leaves = n < 2 ? null : leafCards(420, (i) => {
         const center = tips[i % tips.length];
         const point = new THREE.Vector3().randomDirection().multiplyScalar(Math.random() * 0.55).add(center);
         return { point, center };
       }, 0.75);
-      return { wood: mergeGeometries(parts), leaves };
+      return { wood, leaves };
     });
 
     const o = new THREE.Object3D();
