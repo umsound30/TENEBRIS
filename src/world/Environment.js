@@ -14,7 +14,10 @@ export class Environment {
     this.doors = [];
     this.trees = [];
     this.statics = new THREE.Group();
+    this.dynamic = new THREE.Group();
+    this.dynamicBodies = [];
     scene.add(this.statics);
+    scene.add(this.dynamic);
   }
 
   /** Merge scenery that never moves into one mesh per material, to keep draw calls low. */
