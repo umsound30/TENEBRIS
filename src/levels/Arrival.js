@@ -240,7 +240,9 @@ export class Arrival {
     env.collide(0, -78, 62, 1);
 
     env.chapel(0, -62);
-    this.furnish(new Props(env));
+    const props = new Props(env);
+    this.furnish(props);
+    this.hideSpots = props.hideSpots;
     this.interiors = new InteriorDetails({ game, env, lighting: this.lighting, houses: houseSpecs });
 
     for (let i = 0; i < 90; i++) {
@@ -288,6 +290,12 @@ export class Arrival {
     bind(this.sign, () => 'Read the sign', () => g.dialogue.say('', 'VEYR. Someone has scratched out the distance.'));
     bind(this.recorder, () => 'Play the recording', () => g.story.playRecording());
     bind(this.key, () => 'Take the brass key', () => g.story.takeKey());
+    for (const spot of this.hideSpots) {
+      bind(spot, () => g.player.hiding ? 'Leave hiding place' : 'Hide in wardrobe', () => {
+        if (g.player.hiding) g.player.exitHide();
+        else g.player.enterHide(spot.userData.hidePosition);
+      });
+    }
     for (const door of this.doors) {
       bind(door.hinge, () => (door.open ? 'Close the door' : 'Open the door'), () => this.useDoor(door));
     }
