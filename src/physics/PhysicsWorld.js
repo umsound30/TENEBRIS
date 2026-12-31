@@ -62,12 +62,15 @@ export class PhysicsWorld {
           .setAngularDamping(0.8)
           .setCcdEnabled(true)
       );
+      const colliderDesc = definition.colliderType === 'cylinder'
+        ? RAPIER.ColliderDesc.cylinder(definition.halfExtents.y, definition.radius)
+        : RAPIER.ColliderDesc.cuboid(
+            definition.halfExtents.x,
+            definition.halfExtents.y,
+            definition.halfExtents.z,
+          );
       const collider = this.world.createCollider(
-        RAPIER.ColliderDesc.cuboid(
-          definition.halfExtents.x,
-          definition.halfExtents.y,
-          definition.halfExtents.z,
-        ).setFriction(0.9).setRestitution(0.02),
+        colliderDesc.setFriction(0.9).setRestitution(0.02),
         body,
       );
       this.dynamicBodies.push({ ...definition, body, collider });
