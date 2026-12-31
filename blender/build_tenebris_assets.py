@@ -554,6 +554,66 @@ def build_lamp_post():
     made.append(torus("Lantern upper rim", (0.48, 0, 2.93), 0.13, 0.018, IRON))
     export_asset("lamp_post", made)
 
+
+def build_chapel():
+    clear_scene()
+    materials()
+    made = []
+    # Original late-medieval village chapel: thick limestone shell, buttresses,
+    # deep pointed entrance, tiled roof, stained glass and a tall bell tower.
+    # Blender Y=-Z in the exported game axis, so the entrance faces game +Z.
+    made.append(cube("North nave wall", (-4.72, 0, 3.5), (0.55, 14, 7), STONE, 0.045))
+    made.append(cube("South nave wall", (4.72, 0, 3.5), (0.55, 14, 7), STONE, 0.045))
+    made.append(cube("Rear nave wall", (0, 6.72, 3.5), (9.0, 0.55, 7), STONE, 0.045))
+    made.append(cube("Front nave left pier", (-3.3, -6.72, 3.5), (3.4, 0.55, 7), STONE, 0.04))
+    made.append(cube("Front nave right pier", (3.3, -6.72, 3.5), (3.4, 0.55, 7), STONE, 0.04))
+    made.append(cube("Front doorway lintel", (0, -6.72, 5.7), (3.2, 0.55, 2.6), STONE, 0.04))
+    made.append(cube("Nave floor", (0, 0, 0.08), (9, 13.5, 0.16), STONE, 0.025))
+    # Deep corner buttresses and stone courses.
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            made.append(cube("Corner buttress", (sx * 4.7, sy * 5.9, 2.7), (0.9, 1.1, 5.4), STONE, 0.06))
+        for py in (-4.2, 0, 4.2):
+            made.append(cube("Wall pier buttress", (sx * 5.05, py, 2.25), (0.55, 0.8, 4.5), STONE, 0.04))
+    # Pitched tiled roof, ridge and exposed end rafters.
+    for side in (-1, 1):
+        roof = cube("Pitched clay roof", (side * 2.62, 0, 8.5), (6.05, 15, 0.28), ROOF, 0.025)
+        roof.rotation_euler[1] = side * math.atan2(3.0, 5.25)
+        made.append(roof)
+        for py in range(-6, 7, 3):
+            rafter = cube("Exposed roof rafter", (side * 2.62, py, 7.15), (5.9, 0.14, 0.16), WOOD, 0.02)
+            rafter.rotation_euler[1] = side * math.atan2(3.0, 5.25)
+            made.append(rafter)
+    made.append(cylinder("Nave ridge beam", (0, 0, 10.02), 0.2, 15.2, WOOD, 12, axis="Y"))
+    # Tower shell stands at the entrance end; its doorway remains open.
+    made.append(cube("Tower west wall", (-1.95, -8, 7), (0.6, 4.5, 14), STONE, 0.04))
+    made.append(cube("Tower east wall", (1.95, -8, 7), (0.6, 4.5, 14), STONE, 0.04))
+    made.append(cube("Tower rear wall", (0, -5.75, 7), (3.9, 0.45, 14), STONE, 0.04))
+    made.append(cube("Tower front left pier", (-1.9, -10.15, 7), (0.7, 0.45, 14), STONE, 0.04))
+    made.append(cube("Tower front right pier", (1.9, -10.15, 7), (0.7, 0.45, 14), STONE, 0.04))
+    made.append(cube("Tower upper lintel", (0, -10.15, 9.2), (3.1, 0.45, 9.6), STONE, 0.04))
+    # Narrow stained-glass panels and carved stone mullions.
+    for sx in (-1, 1):
+        for py in (-4.3, 0, 4.3):
+            pane = cube("Deep blue stained glass", (sx * 5.08, py, 3.8), (0.035, 0.9, 2.6), GLASS, 0.012)
+            made.append(pane)
+            for edge in (-1, 1):
+                made.append(cube("Stone window jamb", (sx * 5.12, py + edge * 0.52, 3.8), (0.14, 0.12, 2.85), STONE, 0.02))
+    # Bell chamber opening, bronze bell and steep slate spire.
+    made.append(cube("Dark bell chamber recess", (0, -10.39, 14), (1.15, 0.035, 1.7), DARK, 0.01))
+    made.append(cylinder("Suspended chapel bell", (0, -8.0, 13.8), 0.52, 0.72, BRASS, 20, radius_top=0.32))
+    spire = bpy.data.objects.new("Tall four-sided slate spire", bpy.data.meshes.new("Spire mesh"))
+    bpy.context.collection.objects.link(spire)
+    verts = [(-3.6, -11.6, 14), (3.6, -11.6, 14), (3.6, -4.4, 14), (-3.6, -4.4, 14), (0, -8, 21)]
+    faces = [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (0, 3, 2, 1)]
+    spire.data.from_pydata(verts, [], faces)
+    spire.data.materials.append(ROOF)
+    made.append(spire)
+    for x in (-1.8, 1.8):
+        for y in (-10.0, -6.0):
+            made.append(cube("Tower corner stone", (x, y, 7), (0.7, 0.75, 14), STONE, 0.035))
+    export_asset("chapel", made)
+
 def build_watcher():
     clear_scene()
     materials()
@@ -753,6 +813,7 @@ def main():
     build_woodpile()
     build_hay_bale()
     build_lamp_post()
+    build_chapel()
     build_watcher()
     # The radio has its own dedicated Blender script and is rebuilt last.
     runpy.run_path(os.path.join(ROOT, "blender", "build_interior_assets.py"))
