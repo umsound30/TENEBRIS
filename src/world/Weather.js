@@ -12,10 +12,13 @@ export class Weather {
     this.wind = 2.1;
     this.fallSpeed = 16;
     this.positions = new Float32Array(MAX * 6);
+    this.lengths = new Float32Array(MAX);
+    this.seeds = new Float32Array(MAX * 2);
     for (let i = 0; i < MAX; i++) this.drop(i, Math.random() * 16);
 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(this.positions, 3));
+    geo.setAttribute('aRainSeed', new THREE.BufferAttribute(this.seeds, 1));
     this.rainMaterial = new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
@@ -42,9 +45,13 @@ export class Weather {
     // Particle coordinates are camera-local so the rain field follows the player.
     const x = (Math.random() - 0.5) * 34;
     const z = (Math.random() - 0.5) * 34;
-    const length = 0.42 + Math.random() * 0.24;
+    const length = 0.28 + Math.random() * 0.42;
     const o = i * 6;
-    this.positions.set([x, y, z, x - this.wind * 0.035, y + length, z], o);
+    this.lengths[i] = length;
+    const seed = Math.random();
+    this.seeds[i * 2] = seed;
+    this.seeds[i * 2 + 1] = seed;
+    this.positions.set([x, y, z, x - this.wind * 0.045, y + length, z + 0.012], o);
   }
 
   setCount(n) {
@@ -75,8 +82,9 @@ export class Weather {
       const o = i * 6;
       p[o] -= this.wind * dt;
       p[o + 1] -= this.fallSpeed * dt;
-      p[o + 3] = p[o] - this.wind * 0.035;
-      p[o + 4] = p[o + 1] + 0.42 + (i % 7) * 0.04;
+      p[o + 3] = p[o] - this.wind * (0.028 + this.seeds[i * 2] * 0.025);
+      p[o + 4] = p[o + 1] + this.lengths[i];
+      p[o + 5] = p[o + 2] + 0.012 + this.wind * 0.002;
 
       const worldX = p[o] + this.rain.position.x;
       const worldZ = p[o + 2] + this.rain.position.z;
