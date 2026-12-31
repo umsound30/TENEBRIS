@@ -19,13 +19,15 @@ npm.cmd run assets:blender
 
 The build writes the following files to `public/assets/models/`:
 
-- `house.glb` — modular stone-and-timber house shell, roof, windows and interior surfaces.
+- `house.glb` and `chapel.glb` — stone-and-timber buildings, interior surfaces, roof structures, stained glass and the bell tower.
 - `tree.glb` — detailed trunk, roots, branches and canopy.
 - `table.glb`, `chair.glb`, `bed.glb`, `wardrobe.glb`, `chest.glb`, `shelf.glb` — reusable furniture.
+- `crate.glb`, `barrel.glb`, `cart.glb`, `well.glb`, `scarecrow.glb`, `rock.glb` — village props.
+- `fence_panel.glb`, `gravestone.glb`, `woodpile.glb`, `hay_bale.glb`, `lamp_post.glb` — cemetery and roadside details.
 - `watcher.glb` — original rigged creature with Idle, Stalk, Sprint, Listen, Search and Attack actions.
-- `radio.glb` — detailed vintage radio.
+- `radio.glb` — detailed vintage tabletop radio with its speaker grille, tuning scale, knobs and casing.
 
-The script reuses the repository's local PBR texture maps when available. The runtime remains offline-capable after the GLBs are generated.
+The script reuses the repository's local PBR texture maps when available. The runtime remains offline-capable after the GLBs are generated. Grass, wind-reactive leaves, rain, puddles and other live simulations remain runtime systems because they need per-frame interaction and shader updates.
 
 ## Asset references and licensing
 
