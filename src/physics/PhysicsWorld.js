@@ -1,17 +1,15 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 
 const FIXED_STEP = 1 / 60;
+const WORLD_HEIGHT = 5;
 
-/**
- * Central Rapier simulation for TENEBRIS.
- * Rendering stays in Three.js; Rapier owns collision and rigid-body state.
- * Existing gameplay movement remains unchanged until each system is migrated.
- */
 export class PhysicsWorld {
   constructor() {
     this.world = null;
     this.accumulator = 0;
     this.ready = false;
+    this.staticColliders = new Map();
+    this.characterController = null;
   }
 
   async init() {
@@ -22,29 +20,65 @@ export class PhysicsWorld {
     return this;
   }
 
-  /** Add a static cuboid collider using half-extents in world units. */
-  addFixedBox({ x, y, z, halfX, halfY, halfZ, friction = 0.8 }) {
+  /** Convert the existing level's rectangular blockers into Rapier fixed colliders. */
+  addLevelColliders(rectangles) {
     if (!this.ready) throw new Error('PhysicsWorld is not initialized');
-    const body = this.world.createRigidBody(
-      RAPIER.RigidBodyDesc.fixed().setTranslation(x, y, z)
-    );
-    const collider = RAPIER.ColliderDesc.cuboid(halfX, halfY, halfZ)
-      .setFriction(friction);
-    this.world.createCollider(collider, body);
-    return body;
+    for (const rect of rectangles) {
+      const body = this.world.createRigidBody(
+        RAPIER.RigidBodyDesc.fixed().setTranslation(
+          (rect.minX + rect.maxX) / 2,
+          WORLD_HEIGHT / 2,
+          (rect.minZ + rect.maxZ) / 2,
+        )
+      );
+      const collider = this.world.createCollider(
+        RAPIER.ColliderDesc.cuboid(
+          Math.max(0.02, (rect.maxX - rect.minX) / 2),
+          WORLD_HEIGHT / 2,
+          Math.max(0.02, (rect.maxZ - rect.minZ) / 2),
+        ).setFriction(0.85),
+        body,
+      );
+      this.staticColliders.set(rect, collider);
+      collider.setEnabled(!rect.off);
+    }
+    // A broad ground plane keeps the character controller grounded.
+    const floor = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0, -0.08, 0));
+    this.world.createCollider(RAPIER.ColliderDesc.cuboid(100, 0.08, 100).setFriction(1), floor);
   }
 
-  /** Add a dynamic cuboid for movable props and physics interactions. */
-  addDynamicBox({ x, y, z, halfX, halfY, halfZ, density = 1, friction = 0.7 }) {
+  createPlayer(x = 0, z = 0) {
     if (!this.ready) throw new Error('PhysicsWorld is not initialized');
     const body = this.world.createRigidBody(
-      RAPIER.RigidBodyDesc.dynamic().setTranslation(x, y, z)
+      RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, 0.9, z)
     );
-    const collider = RAPIER.ColliderDesc.cuboid(halfX, halfY, halfZ)
-      .setDensity(density)
-      .setFriction(friction);
-    this.world.createCollider(collider, body);
-    return body;
+    const collider = this.world.createCollider(
+      RAPIER.ColliderDesc.capsule(0.55, 0.35).setFriction(0),
+      body,
+    );
+    const controller = this.world.createCharacterController(0.01);
+    controller.setSlideEnabled(true);
+    controller.setAutostep(0.35, 0.2, true);
+    controller.setMaxSlopeClimbAngle( Math.PI / 3 );
+    controller.setMinSlopeSlideAngle(Math.PI / 4);
+    this.characterController = { body, collider, controller };
+    return this.characterController;
+  }
+
+  movePlayer(dx, dz) {
+    if (!this.characterController) return null;
+    const { body, collider, controller } = this.characterController;
+    // Door and gate colliders can be enabled/disabled by the existing gameplay.
+    for (const [rect, rapierCollider] of this.staticColliders) {
+      const enabled = !rect.off;
+      if (rapierCollider.isEnabled() !== enabled) rapierCollider.setEnabled(enabled);
+    }
+    controller.computeColliderMovement(collider, { x: dx, y: 0, z: dz });
+    const movement = controller.computedMovement();
+    const current = body.translation();
+    const next = { x: current.x + movement.x, y: current.y, z: current.z + movement.z };
+    body.setNextKinematicTranslation(next);
+    return { x: next.x, z: next.z };
   }
 
   step(deltaSeconds) {
@@ -62,5 +96,7 @@ export class PhysicsWorld {
     this.world = null;
     this.ready = false;
     this.accumulator = 0;
+    this.staticColliders.clear();
+    this.characterController = null;
   }
 }
