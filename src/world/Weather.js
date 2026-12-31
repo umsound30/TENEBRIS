@@ -67,7 +67,7 @@ export class Weather {
       const inside = worldY < 4.5 && this.shelters.some(
         (s) => worldX > s.minX && worldX < s.maxX && worldZ > s.minZ && worldZ < s.maxZ,
       );
-      if (worldY < 0 || inside || Math.abs(p[o]) > 19 || Math.abs(p[o + +2]) > 19) {
+      if (worldY < 0 || inside || Math.abs(p[o]) > 19 || Math.abs(p[o + 2]) > 19) {
         this.drop(i, 12 + Math.random() * 5);
       }
     }
