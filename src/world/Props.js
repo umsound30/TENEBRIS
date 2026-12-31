@@ -150,6 +150,28 @@ export class Props {
     this.box(0.1, 0.95, 1.05, wood, x - 1.02, 0.48, z);
     this.box(0.12, 0.9, 0.12, bark, x - 1.02, 0.5, z - 0.43);
     this.box(0.12, 0.9, 0.12, bark, x - 1.02, 0.5, z + 0.43);
+    // Raised inset headboard panel, top moulding and turned bed feet.
+    this.box(0.055, 0.66, 0.72, this.cloth, x - 1.085, 0.54, z);
+    this.box(0.08, 0.075, 1.02, bark, x - 1.02, 0.96, z);
+    this.box(0.08, 0.06, 1.02, bark, x - 1.02, 0.12, z);
+    for (const dz of [-0.39, 0.39]) {
+      const finial = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), wood);
+      finial.position.set(x - 1.02, 1.01, z + dz);
+      this.env.statics.add(finial);
+    }
+    for (const dx of [-0.86, 0.86]) {
+      for (const dz of [-0.39, 0.39]) {
+        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 0.22, 10), bark);
+        foot.position.set(x + dx, 0.11, z + dz);
+        this.env.statics.add(foot);
+      }
+    }
+    // Quilt seams and small fabric ties add a tactile cloth finish.
+    for (let i = 0; i < 5; i++) {
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.0025, 0.003), this.linen);
+      seam.position.set(x + 0.31, 0.67, z - 0.32 + i * 0.16);
+      this.env.statics.add(seam);
+    }
     this.env.collide(x, z, 2.1, 1.05);
   }
 
@@ -213,11 +235,31 @@ export class Props {
   }
 
   shelf(x, z, length = 1.8) {
+    const { wood, bark } = this.env.m;
+    // Two thick shelves, a backboard, carved edge lips and forged wall brackets.
     for (const y of [1.2, 1.75]) {
-      this.box(length, 0.05, 0.28, this.env.m.wood, x, y, z);
-      for (let i = -length / 2 + 0.15; i < length / 2 - 0.1; i += 0.22 + this.random() * 0.15) {
-        const h = 0.12 + this.random() * 0.22;
-        this.cyl(0.04, 0.065, h, this.random() > 0.5 ? this.glass : this.linen, x + i, y + 0.03 + h / 2, z);
+      this.box(length, 0.065, 0.32, wood, x, y, z);
+      this.box(length - 0.08, 0.025, 0.035, bark, x, y - 0.025, z + 0.145);
+      this.box(0.055, 0.48, 0.08, bark, x - length / 2 + 0.08, y + 0.24, z - 0.105);
+      this.box(0.055, 0.48, 0.08, bark, x + length / 2 - 0.08, y + 0.24, z - 0.105);
+      for (const side of [-1, 1]) {
+        const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.32, 0.045), this.iron);
+        bracket.position.set(x + side * (length / 2 - 0.12), y - 0.16, z + 0.11);
+        bracket.rotation.z = side * -0.35;
+        this.env.statics.add(bracket);
+      }
+      for (let i = -length / 2 + 0.18; i < length / 2 - 0.12; i += 0.28 + this.random() * 0.12) {
+        const h = 0.13 + this.random() * 0.2;
+        const px = x + i;
+        const bottle = this.random() > 0.5;
+        const bodyMat = bottle ? this.glass : this.linen;
+        this.cyl(bottle ? 0.045 : 0.055, bottle ? 0.055 : 0.065, h, bodyMat, px, y + 0.035 + h / 2, z);
+        if (bottle) {
+          this.cyl(0.022, 0.03, 0.055, this.glass, px, y + h + 0.065, z);
+          this.cyl(0.025, 0.025, 0.018, this.iron, px, y + h + 0.102, z);
+        } else {
+          this.cyl(0.058, 0.058, 0.018, bark, px, y + h + 0.045, z);
+        }
       }
     }
   }
