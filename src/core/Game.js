@@ -50,6 +50,8 @@ export class Game {
     this.pauseMenu = new PauseMenu(this);
     this.story = new StoryManager(this);
     this.level = new Arrival(this);
+    this.physics.addLevelColliders(this.level.colliders);
+    this.player.attachPhysics();
     this.settings.apply();
     this.view.renderer.compile(this.view.scene, this.view.camera);
     progress(1, 'The village is waiting');
@@ -66,7 +68,6 @@ export class Game {
     this.clock.update(t);
     const dt = Math.min(this.clock.getDelta(), 0.05);
     this.elapsed += dt;
-    this.physics.step(dt);
 
     if (this.state === 'playing') {
       this.player.update(dt);
@@ -82,6 +83,7 @@ export class Game {
       this.level.update(dt, this.elapsed);
     }
     this.flashlight.update(dt);
+    this.physics.step(dt);
     this.view.render();
   }
 
