@@ -119,7 +119,90 @@ export class Environment {
       stones.setMatrixAt(i, o.matrix);
     }
     stones.receiveShadow = true;
+    stones.castShadow = false;
     this.scene.add(stones);
+
+    // Subtle, irregular mud islands break up the uniform ground plane.
+    const mudGeometry = new THREE.CircleGeometry(1, 20);
+    const mudPositions = mudGeometry.attributes.position;
+    for (let i = 1; i < mudPositions.count; i++) {
+      const angle = Math.atan2(mudPositions.getY(i), mudPositions.getX(i));
+      const wobble = 1 + Math.sin(angle * 3 + i * 0.17) * 0.075
+        + Math.cos(angle * 5 - i * 0.11) * 0.035;
+      mudPositions.setXY(i, mudPositions.getX(i) * wobble, mudPositions.getY(i) * wobble);
+    }
+    mudGeometry.computeVertexNormals();
+    mudGeometry.rotateX(-Math.PI / 2);
+    const mudMaterial = new THREE.MeshStandardMaterial({
+      color: 0x40372b,
+      roughness: 0.98,
+      metalness: 0,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+    });
+    const mud = new THREE.InstancedMesh(mudGeometry, mudMaterial, 115);
+    for (let i = 0; i < mud.count; i++) {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      o.position.set(side * (2.7 + Math.random() * 5.8), 0.006, 42 - Math.random() * 88);
+      o.rotation.set(0, Math.random() * Math.PI * 2, 0);
+      o.scale.set(0.35 + Math.random() * 1.05, 0.22 + Math.random() * 0.72, 1);
+      o.updateMatrix();
+      mud.setMatrixAt(i, o.matrix);
+      const shade = 0.72 + Math.random() * 0.38;
+      mud.setColorAt(i, new THREE.Color(shade, shade * 0.91, shade * 0.78));
+    }
+    mud.instanceMatrix.needsUpdate = true;
+    mud.receiveShadow = true;
+    mud.raycast = () => {};
+    this.scene.add(mud);
+
+    // Fallen leaves use one shared, tapered leaf mesh and per-instance autumn tints.
+    const leafShape = new THREE.Shape()
+      .moveTo(-0.16, 0)
+      .quadraticCurveTo(-0.04, 0.075, 0.16, 0)
+      .quadraticCurveTo(-0.04, -0.075, -0.16, 0);
+    const leafGeometry = new THREE.ShapeGeometry(leafShape, 6);
+    leafGeometry.rotateX(-Math.PI / 2);
+    const leafMaterial = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.96,
+      side: THREE.DoubleSide,
+    });
+    const leaves = new THREE.InstancedMesh(leafGeometry, leafMaterial, 760);
+    const leafPalette = [0x55402b, 0x75603a, 0x493d32, 0x806044, 0x3d4930];
+    for (let i = 0; i < leaves.count; i++) {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const x = side * (3.2 + Math.random() * 23);
+      const z = 42 - Math.random() * 88;
+      o.position.set(x, 0.018 + Math.random() * 0.006, z);
+      o.rotation.set(0, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.12);
+      o.scale.set(0.55 + Math.random() * 1.2, 0.55 + Math.random() * 1.2, 1);
+      o.updateMatrix();
+      leaves.setMatrixAt(i, o.matrix);
+      leaves.setColorAt(i, new THREE.Color(leafPalette[i % leafPalette.length]));
+    }
+    leaves.instanceMatrix.needsUpdate = true;
+    leaves.receiveShadow = true;
+    leaves.raycast = () => {};
+    this.scene.add(leaves);
+
+    // Small broken twigs sit low against the soil instead of floating above it.
+    const twigGeometry = new THREE.CylinderGeometry(0.009, 0.015, 0.34, 5);
+    twigGeometry.rotateX(Math.PI / 2);
+    const twigMaterial = new THREE.MeshStandardMaterial({ color: 0x40352a, roughness: 1 });
+    const twigs = new THREE.InstancedMesh(twigGeometry, twigMaterial, 240);
+    for (let i = 0; i < twigs.count; i++) {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      o.position.set(side * (3.4 + Math.random() * 22), 0.026, 42 - Math.random() * 88);
+      o.rotation.set((Math.random() - 0.5) * 0.12, Math.random() * Math.PI * 2, 0);
+      o.scale.set(0.55 + Math.random() * 1.5, 0.7 + Math.random() * 1.3, 0.7 + Math.random() * 1.3);
+      o.updateMatrix();
+      twigs.setMatrixAt(i, o.matrix);
+    }
+    twigs.instanceMatrix.needsUpdate = true;
+    twigs.receiveShadow = true;
+    twigs.raycast = () => {};
+    this.scene.add(twigs);
   }
 
   /**
