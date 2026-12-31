@@ -46,14 +46,14 @@ export function foliageMaterial(hue, uniforms, { needles = false, sway = 0.04 } 
   });
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = `uniform float uTime;\nuniform vec3 uPush[2];\n${shader.vertexShader}`.replace(
+    shader.vertexShader = `uniform float uTime;\nuniform float uWind;\nuniform vec3 uPush[2];\n${shader.vertexShader}`.replace(
       '#include <project_vertex>',
       `vec4 mvPosition = instanceMatrix * vec4(transformed, 1.0);
        vec2 rootXZ = instanceMatrix[3].xz;
        float phase = dot(mvPosition.xyz, vec3(2.1, 1.7, 2.6));
-       float amount = ${sway.toFixed(3)} * clamp(position.y, 0.0, 2.0);
-       mvPosition.x += (sin(uTime * 1.4 + rootXZ.x) + sin(uTime * 4.3 + phase) * 0.3) * amount;
-       mvPosition.z += cos(uTime * 1.1 + rootXZ.y) * amount;
+       float gust = clamp(uWind, 0.55, 1.55);\n       float amount = ${sway.toFixed(3)} * gust * clamp(position.y, 0.0, 2.0);
+       mvPosition.x += (sin(uTime * 1.4 + rootXZ.x) + sin(uTime * 4.3 + phase) * 0.3) * amount * gust;
+       mvPosition.z += cos(uTime * 1.1 + rootXZ.y) * amount * gust;
        for (int i = 0; i < 2; i++) {
          float near = uPush[i].z * (1.0 - smoothstep(0.4, 1.2, distance(rootXZ, uPush[i].xy)));
          mvPosition.xz += vec2(sin(uTime * 19.0 + phase), cos(uTime * 17.0 + phase)) * near * 0.07;
