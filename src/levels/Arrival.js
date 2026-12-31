@@ -205,7 +205,7 @@ export class Arrival {
     });
     this.lock = env.box(
       0.28, 0.32, 0.16,
-      brass, 0, 1.45, -17.9,
+      lockBrass, 0, 1.45, -17.9,
       { parent: scene },
     );
 
