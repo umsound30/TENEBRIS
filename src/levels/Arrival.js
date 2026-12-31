@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Environment } from '../world/Environment.js';
 import { Lighting } from '../world/Lighting.js';
 import { Weather } from '../world/Weather.js';
+import { Puddles } from '../world/Puddles.js';
 import { Vegetation } from '../world/Vegetation.js';
 import { Clouds } from '../world/Clouds.js';
 import { Trees } from '../world/Trees.js';
@@ -27,6 +28,7 @@ export class Arrival {
     const env = this.env;
 
     env.ground();
+    this.puddles = new Puddles(scene);
 
     // Houses. The first stands open; the rest are shut.
     const houseSpecs = [
@@ -196,6 +198,7 @@ export class Arrival {
   update(dt, time) {
     this.lighting.update(time);
     this.weather.update(dt);
+    this.puddles.update(time);
     const { state, player, view, audio } = this.game;
     const indoorMix = this.weather.getIndoorMix(player.x, player.z);
     audio.updateEnvironment(dt, {
