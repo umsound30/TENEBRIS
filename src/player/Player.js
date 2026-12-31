@@ -1,6 +1,5 @@
 const EYE = 1.68;
 const CROUCH_EYE = 1.0;
-const RADIUS = 0.35;
 
 export class Player {
   constructor(game) {
@@ -15,10 +14,18 @@ export class Player {
     this.vy = 0;
     this.eye = EYE;
     this.noiseLevel = 0;
+    this.physicsCharacter = null;
+  }
+
+  attachPhysics() {
+    this.physicsCharacter = this.game.physics.createPlayer(this.x, this.z);
   }
 
   spawn({ x, z, yaw = 0, pitch = 0, crouched = false }) {
     Object.assign(this, { x, z, yaw, pitch, crouched, stride: 0, noiseLevel: 0, height: 0, vy: 0, eye: crouched ? CROUCH_EYE : EYE });
+    if (this.physicsCharacter) {
+      this.physicsCharacter.body.setTranslation({ x: this.x, y: 0.9 + this.height, z: this.z }, true);
+    }
     this.apply(0);
   }
 
@@ -106,13 +113,21 @@ export class Player {
   }
 
   tryMove(dx, dz) {
+    const moved = this.game.physics.movePlayer(dx, dz);
+    if (moved) {
+      this.x = moved.x;
+      this.z = moved.z;
+      return;
+    }
+    // Compatibility fallback for startup or unsupported physics states.
     const x = this.x + dx;
     const z = this.z + dz;
+    const radius = 0.35;
     const blocked = this.game.level.colliders.some((b) => {
       if (b.off) return false;
       const nx = Math.max(b.minX, Math.min(x, b.maxX));
       const nz = Math.max(b.minZ, Math.min(z, b.maxZ));
-      return (x - nx) ** 2 + (z - nz) ** 2 < RADIUS ** 2;
+      return (x - nx) ** 2 + (z - nz) ** 2 < radius ** 2;
     });
     if (!blocked) {
       this.x = x;
