@@ -65,8 +65,13 @@ export class Lighting {
       const flutter = Math.sin(time * 7.9 + seed * 2.3) * 0.055;
       const irregular = Math.sin(time * 17.1 + seed * 4.7) * 0.022;
       const flicker = Math.max(0.72, 0.91 + slow + flutter + irregular);
-      light.intensity = base * flicker;
-      glow.scale.setScalar(0.92 + (flicker - 0.72) * 0.22);
+      if (light?.isLight) {
+        light.intensity = base * flicker;
+      }
+      // A glow is decorative; never let a missing/disposed glow stop the game loop.
+      if (glow?.scale && typeof glow.scale.setScalar === 'function') {
+        glow.scale.setScalar(0.92 + (flicker - 0.72) * 0.22);
+      }
     }
   }
 }
