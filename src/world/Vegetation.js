@@ -3,7 +3,7 @@ import { Grass } from './Grass.js';
 import { foliageMaterial, leafCards } from './Foliage.js';
 
 export class Vegetation {
-  uniforms = { uTime: { value: 0 }, uPush: { value: [new THREE.Vector3(), new THREE.Vector3()] } };
+  uniforms = { uTime: { value: 0 }, uWind: { value: 1 }, uPush: { value: [new THREE.Vector3(), new THREE.Vector3()] } };
   bushes = [];
 
   constructor(scene, isClear) {
