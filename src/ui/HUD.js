@@ -10,7 +10,7 @@ export class HUD {
       <p class="toast"></p>
       <div class="danger"></div>
       <div class="stealth"><span class="stance">Standing</span><span class="meter"><i></i></span><span class="stamina-label">Stamina</span><span class="meter stamina-meter"><i></i></span></div>
-      <p class="keys">WASD move &middot; Shift run &middot; Space jump &middot; E interact &middot; C crouch &middot; F light &middot; J journal &middot; Esc pause</p>`;
+      <p class="keys">WASD move &middot; Shift run &middot; Space jump &middot; E interact &middot; C crouch &middot; F light &middot; G pebble decoy &middot; J journal &middot; Esc pause</p>`;
     root.append(this.el);
     this.q = (s) => this.el.querySelector(s);
   }
