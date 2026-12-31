@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Door } from './Door.js';
+import { applyWetSurface } from '../materials/WetSurface.js';
 
 const H = 3; // wall height
 const T = 0.3; // wall thickness
@@ -85,6 +86,7 @@ export class Environment {
       color: 0xaaa398,
     });
     trackMaterial.normalScale.set(0.42, 0.42);
+    applyWetSurface(trackMaterial, 0.72);
     const track = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 118), trackMaterial);
     track.rotation.x = -Math.PI / 2;
     track.position.set(0, 0.009, -20);
