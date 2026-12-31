@@ -11,13 +11,22 @@ type LevelRectangle = {
   off?: boolean;
 };
 
-type DynamicBodyDefinition = {
+type DynamicBodyBase = {
   position: { x: number; y: number; z: number };
   halfExtents: { x: number; y: number; z: number };
   rotationY?: number;
-  colliderType?: 'cylinder' | 'cuboid';
-  radius?: number;
   object: any;
+};
+
+type DynamicBodyDefinition = DynamicBodyBase & (
+  | { colliderType: 'cylinder'; radius: number }
+  | { colliderType?: 'box' | 'cuboid'; radius?: number }
+);
+
+type PhysicsCharacter = {
+  body: any;
+  collider: any;
+  controller: any;
 };
 
 export class PhysicsWorld {
@@ -25,8 +34,8 @@ export class PhysicsWorld {
   accumulator = 0;
   ready = false;
   staticColliders = new Map<LevelRectangle, any>();
-  dynamicBodies: any[] = [];
-  characterController: any = null;
+  dynamicBodies: Array<DynamicBodyDefinition & { body: any; collider: any }> = [];
+  characterController: PhysicsCharacter | null = null;
 
   constructor() {}
 
