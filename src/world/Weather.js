@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { indoorMixAt, rainSoundTransmission } from './Acoustics.js';
+import rainVertexShader from '../shaders/rain.vert.glsl?raw';
+import rainFragmentShader from '../shaders/rain.frag.glsl?raw';
 
 const MAX = 3000;
 
@@ -11,13 +13,21 @@ export class Weather {
 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(this.positions, 3));
-    this.rain = new THREE.LineSegments(
-      geo,
-      new THREE.LineBasicMaterial({
-        color: 0x9eb4d0, transparent: true, opacity: 0.3,
-        depthWrite: false, blending: THREE.NormalBlending,
-      }),
-    );
+    this.rainMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uRainColor: { value: new THREE.Color(0x9eb4d0) },
+        uRainOpacity: { value: 0.3 },
+      },
+      vertexShader: rainVertexShader,
+      fragmentShader: rainFragmentShader,
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      blending: THREE.NormalBlending,
+      toneMapped: false,
+    });
+    this.rain = new THREE.LineSegments(geo, this.rainMaterial);
     this.rain.frustumCulled = false;
     this.rain.raycast = () => {};
     scene.add(this.rain);
@@ -50,6 +60,7 @@ export class Weather {
   }
 
   update(dt) {
+    this.rainMaterial.uniforms.uTime.value += dt;
     const p = this.positions;
     const count = this.count ?? MAX;
     this.rain.position.set(this.camera.position.x, 0, this.camera.position.z);
