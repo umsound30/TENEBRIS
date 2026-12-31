@@ -62,6 +62,11 @@ export class Weather {
 
   update(dt) {
     this.rainMaterial.uniforms.uTime.value += dt;
+    // Wind moves in slow, uneven gusts; rain streaks lean with each change.
+    const t = this.rainMaterial.uniforms.uTime.value;
+    this.wind = 2.1
+      + Math.sin(t * 0.31 + 0.8) * 0.85
+      + Math.sin(t * 0.73 - 1.4) * 0.42;
     const p = this.positions;
     const count = this.count ?? MAX;
     this.rain.position.set(this.camera.position.x, 0, this.camera.position.z);
@@ -70,8 +75,8 @@ export class Weather {
       const o = i * 6;
       p[o] -= this.wind * dt;
       p[o + 1] -= this.fallSpeed * dt;
-      p[o + 3] -= this.wind * dt;
-      p[o + 4] -= this.fallSpeed * dt;
+      p[o + 3] = p[o] - this.wind * 0.035;
+      p[o + 4] = p[o + 1] + 0.42 + (i % 7) * 0.04;
 
       const worldX = p[o] + this.rain.position.x;
       const worldZ = p[o + 2] + this.rain.position.z;
