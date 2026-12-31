@@ -3,7 +3,7 @@ import { PhysicsWorld } from '../physics/PhysicsWorld.ts';
 import { SceneManager } from './SceneManager.js';
 import { AssetLoader } from './AssetLoader.js';
 import { SaveManager } from './SaveManager.js';
-import { Player } from '../player/Player.js';
+import { Player } from '../player/Player.ts';
 import { Controls } from '../player/Controls.js';
 import { Flashlight } from '../player/Flashlight.js';
 import { Interaction } from '../systems/Interaction.js';
