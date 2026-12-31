@@ -86,9 +86,8 @@ export class Player {
       r /= len;
       const sin = Math.sin(this.yaw);
       const cos = Math.cos(this.yaw);
-      // Move one axis at a time so the player slides along walls.
-      this.tryMove((-sin * f + cos * r) * speed, 0);
-      this.tryMove(0, (-cos * f - sin * r) * speed);
+      // Rapier's character controller resolves wall sliding for the combined move.
+      this.tryMove((-sin * f + cos * r) * speed, (-cos * f - sin * r) * speed);
 
       const before = Math.floor(this.stride / Math.PI);
       this.stride += speed * (run ? 1.9 : 2.3);
