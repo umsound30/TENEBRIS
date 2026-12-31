@@ -6,9 +6,14 @@ export class Lighting {
     this.lanterns = [];
 
     // Cool, low-intensity sky fill keeps silhouettes readable without flattening shadows.
-    scene.add(new THREE.HemisphereLight(0x788da9, 0x17130f, 0.38));
+    this.skyFill = new THREE.HemisphereLight(0x788da9, 0x17130f, 0.38);
+    this.skyBaseIntensity = this.skyFill.intensity;
+    scene.add(this.skyFill);
 
     const moon = new THREE.DirectionalLight(0x9eb8df, 0.92);
+    this.moonLight = moon;
+    this.moonBaseIntensity = moon.intensity;
+    this.baseFogDensity = scene.fog?.isFogExp2 ? scene.fog.density : null;
     moon.position.set(22, 35, 10);
     moon.target.position.set(0, 0, -5);
     moon.castShadow = true;
@@ -44,6 +49,16 @@ export class Lighting {
   }
 
   update(time) {
+    // Slow cloud cover subtly softens moonlight and thickens the distant haze.
+    const cloudVeil = 0.94
+      + Math.sin(time * 0.021 + 1.3) * 0.026
+      + Math.sin(time * 0.008 - 0.6) * 0.018;
+    this.moonLight.intensity = this.moonBaseIntensity * cloudVeil;
+    this.skyFill.intensity = this.skyBaseIntensity * (1.04 - cloudVeil * 0.08);
+    if (this.baseFogDensity !== null) {
+      this.scene.fog.density = this.baseFogDensity * (1.08 - cloudVeil * 0.08);
+    }
+
     for (const { light, glow, base, seed } of this.lanterns) {
       // Layered, slightly irregular flicker instead of a uniform sine-wave pulse.
       const slow = Math.sin(time * 1.7 + seed) * 0.035;
