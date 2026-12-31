@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PhysicsWorld } from '../physics/PhysicsWorld.js';
+import { PhysicsWorld } from '../physics/PhysicsWorld.ts';
 import { SceneManager } from './SceneManager.js';
 import { AssetLoader } from './AssetLoader.js';
 import { SaveManager } from './SaveManager.js';
