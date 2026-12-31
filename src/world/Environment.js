@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Door } from './Door.js';
 import { applyWetSurface } from '../materials/WetSurface.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const H = 3; // wall height
 const T = 0.3; // wall thickness
@@ -17,8 +18,12 @@ export class Environment {
     this.statics = new THREE.Group();
     this.dynamic = new THREE.Group();
     this.dynamicBodies = [];
+    // Instanced architectural dressing is kept outside the static bake group.
+    this.architectureDetails = new THREE.Group();
+    this.architectureDetails.name = 'TENEBRIS_Architectural_Details';
     scene.add(this.statics);
     scene.add(this.dynamic);
+    scene.add(this.architectureDetails);
   }
 
   /** Merge scenery that never moves into one mesh per material, to keep draw calls low. */
@@ -190,6 +195,10 @@ export class Environment {
     ridge.castShadow = true;
     this.statics.add(ridge);
 
+    // Individually shingled roof and irregular stone courses add silhouette detail.
+    this.addRoofTiles(cx, cz, w, d, roofRise, slopeAngle, slopeLength);
+    this.addHouseStonework(cx, cz, face, w, d, door);
+
     // Framed windows with sills and shutters make the openings read as built objects.
     const pane = new THREE.MeshStandardMaterial({ color: 0x10171b, roughness: 0.2, metalness: 0.12 });
     for (const dz of [-side / 2 - 0.65, side / 2 + 0.65]) {
@@ -221,6 +230,161 @@ export class Environment {
     const entry = new Door({ hinge, collider, swing: -face * 1.7, open });
     this.doors.push(entry);
     return { door: entry, shelter: { minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2, door: entry, doorway: { x: front, z: cz } } };
+  }
+
+
+  /** Build layered, staggered roof tiles as instanced meshes, not single flat slabs. */
+  addRoofTiles(cx, cz, w, d, roofRise, slopeAngle, slopeLength) {
+    const shape = new THREE.Shape();
+    shape.moveTo(-0.22, -0.31);
+    shape.lineTo(-0.22, 0.17);
+    shape.quadraticCurveTo(-0.22, 0.27, 0, 0.29);
+    shape.quadraticCurveTo(0.22, 0.27, 0.22, 0.17);
+    shape.lineTo(0.22, -0.31);
+    shape.quadraticCurveTo(0, -0.36, -0.22, -0.31);
+
+    const tileGeometry = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.045,
+      bevelEnabled: true,
+      bevelSegments: 2,
+      steps: 1,
+      bevelSize: 0.018,
+      bevelThickness: 0.012,
+      curveSegments: 4,
+    });
+    // Extrusion becomes the outward-facing thickness of a roof tile.
+    tileGeometry.rotateX(-Math.PI / 2);
+    tileGeometry.computeVertexNormals();
+
+    for (const side of [-1, 1]) {
+      const roofGroup = new THREE.Group();
+      roofGroup.position.set(
+        cx + side * (w / 4 + 0.2),
+        H + roofRise / 2,
+        cz,
+      );
+      roofGroup.rotation.z = side < 0 ? slopeAngle : -slopeAngle;
+
+      const rows = Math.ceil(slopeLength / 0.49);
+      const columns = Math.ceil((d + 1.05) / 0.62);
+      const count = rows * columns;
+      const tiles = new THREE.InstancedMesh(tileGeometry, this.m.roof, count);
+      const dummy = new THREE.Object3D();
+      let index = 0;
+
+      for (let row = 0; row < rows; row++) {
+        const alongSlope = -slopeLength / 2 + (row + 0.5) * (slopeLength / rows);
+        for (let column = 0; column < columns; column++) {
+          const stagger = row % 2 ? 0.23 : 0;
+          const alongRidge = -(d + 1.05) / 2
+            + (column + 0.5) * ((d + 1.05) / columns)
+            + stagger;
+          const variation = Math.sin((row + 1) * 12.73 + (column + 1) * 4.91);
+          dummy.position.set(
+            alongSlope,
+            0.12 + (variation + 1) * 0.006,
+            alongRidge,
+          );
+          dummy.rotation.set(0, variation * 0.018, variation * 0.012);
+          dummy.scale.set(
+            0.94 + (variation + 1) * 0.018,
+            1,
+            0.94 + (Math.cos(variation * 3) + 1) * 0.018,
+          );
+          dummy.updateMatrix();
+          tiles.setMatrixAt(index, dummy.matrix);
+
+          const tint = 0.82 + (Math.sin(index * 19.17) + 1) * 0.075;
+          tiles.setColorAt(index, new THREE.Color(tint, tint * 0.99, tint * 0.96));
+          index++;
+        }
+      }
+
+      tiles.instanceMatrix.needsUpdate = true;
+      if (tiles.instanceColor) tiles.instanceColor.needsUpdate = true;
+      tiles.castShadow = true;
+      tiles.receiveShadow = true;
+      tiles.frustumCulled = true;
+      roofGroup.add(tiles);
+      this.architectureDetails.add(roofGroup);
+    }
+
+    tileGeometry.dispose();
+  }
+
+  /** Add individually shaded, slightly irregular masonry blocks to house exteriors. */
+  addHouseStonework(cx, cz, face, w, d, doorWidth) {
+    const blockGeometry = new RoundedBoxGeometry(0.59, 0.28, 0.13, 2, 0.035);
+    const instances = [];
+    const spacing = 0.63;
+    const addCourse = (axis, fixed, start, end, outward, rotationY, windowSafe = false) => {
+      const rowCount = 9;
+      const rows = windowSafe ? [0, 1, 7, 8] : Array.from({ length: rowCount }, (_, i) => i);
+      for (const row of rows) {
+        const y = 0.19 + row * 0.31;
+        const offset = row % 2 ? spacing * 0.5 : 0;
+        for (let value = start + 0.34 + offset; value < end - 0.2; value += spacing) {
+          const jitter = Math.sin(value * 8.13 + row * 5.71 + fixed * 2.7);
+          const object = new THREE.Object3D();
+          if (axis === 'x') {
+            object.position.set(
+              fixed + outward * (0.055 + Math.abs(jitter) * 0.012),
+              y + jitter * 0.018,
+              value,
+            );
+          } else {
+            object.position.set(
+              value,
+              y + jitter * 0.018,
+              fixed + outward * (0.055 + Math.abs(jitter) * 0.012),
+            );
+          }
+          object.rotation.set(0, rotationY, jitter * 0.018);
+          object.scale.set(
+            0.94 + (Math.sin(value * 3.1 + row) + 1) * 0.035,
+            0.92 + (Math.cos(value * 2.3 - row) + 1) * 0.035,
+            0.9 + (Math.sin(row * 7 + value) + 1) * 0.06,
+          );
+          instances.push(object);
+        }
+      }
+    };
+
+    const backX = cx - face * (w / 2);
+    const frontX = cx + face * (w / 2);
+    const halfDepth = d / 2;
+    const zMin = cz - halfDepth;
+    const zMax = cz + halfDepth;
+
+    // Rear wall and both side elevations.
+    addCourse('x', backX, zMin, zMax, -face, Math.PI / 2);
+    addCourse('z', zMin, cx - w / 2, cx + w / 2, -1, 0);
+    addCourse('z', zMax, cx - w / 2, cx + w / 2, 1, 0);
+
+    // Door elevation: avoid the opening and leave the window band unobstructed.
+    addCourse('x', frontX, zMin, cz - doorWidth / 2 - 0.08, face, Math.PI / 2, true);
+    addCourse('x', frontX, cz + doorWidth / 2 + 0.08, zMax, face, Math.PI / 2, true);
+
+    if (instances.length) {
+      const blocks = new THREE.InstancedMesh(
+        blockGeometry,
+        this.m.stone,
+        instances.length,
+      );
+      instances.forEach((object, index) => {
+        object.updateMatrix();
+        blocks.setMatrixAt(index, object.matrix);
+        const shade = 0.8 + (Math.sin(index * 7.17) + 1) * 0.085;
+        blocks.setColorAt(index, new THREE.Color(shade, shade * 0.99, shade * 0.96));
+      });
+      blocks.instanceMatrix.needsUpdate = true;
+      if (blocks.instanceColor) blocks.instanceColor.needsUpdate = true;
+      blocks.castShadow = true;
+      blocks.receiveShadow = true;
+      this.architectureDetails.add(blocks);
+    }
+
+    blockGeometry.dispose();
   }
 
   table(x, z) {
