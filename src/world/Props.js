@@ -156,11 +156,55 @@ export class Props {
   chair(x, z, ry = 0, fallen = false) {
     const g = fallen
       ? new THREE.Group()
-      : this.dynamicObject(x, 0, z, { x: 0.27, y: 0.38, z: 0.27 }, ry);
-    const part = (w, h, d, px, py, pz) => this.env.box(w, h, d, this.env.m.wood, px, py, pz, { parent: g });
-    part(0.45, 0.05, 0.45, 0, 0.45, 0);
-    part(0.45, 0.55, 0.05, 0, 0.74, -0.2);
-    for (const [dx, dz] of [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]]) part(0.05, 0.45, 0.05, dx, 0.22, dz);
+      : this.dynamicObject(x, 0, z, { x: 0.29, y: 0.42, z: 0.29 }, ry);
+    const wood = this.env.m.wood;
+    const bark = this.env.m.bark;
+    const part = (w, h, d, px, py, pz, material = wood, radius = 0) => {
+      const geometry = radius
+        ? new THREE.BoxGeometry(w, h, d)
+        : new THREE.BoxGeometry(w, h, d);
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(px, py, pz);
+      mesh.castShadow = mesh.receiveShadow = true;
+      g.add(mesh);
+      return mesh;
+    };
+    // Gently crowned seat with a separate front apron and side rails.
+    part(0.5, 0.065, 0.49, 0, 0.47, 0);
+    part(0.46, 0.035, 0.44, 0, 0.515, 0, this.cloth);
+    part(0.48, 0.09, 0.055, 0, 0.39, 0.205, bark);
+    for (const side of [-1, 1]) {
+      part(0.055, 0.09, 0.43, side * 0.22, 0.39, 0, bark);
+    }
+    // Four slightly splayed turned legs, each with a foot collar.
+    for (const [dx, dz] of [[-0.205, -0.19], [0.205, -0.19], [-0.205, 0.19], [0.205, 0.19]]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.038, 0.47, 10), wood);
+      leg.position.set(dx * 1.08, 0.215, dz * 1.08);
+      leg.rotation.z = -dx * 0.18;
+      leg.rotation.x = dz * 0.12;
+      leg.castShadow = leg.receiveShadow = true;
+      g.add(leg);
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.04, 0.045, 10), bark);
+      foot.position.set(dx * 1.1, 0.025, dz * 1.1);
+      g.add(foot);
+    }
+    // Framed backrest, inset upholstered panel and three turned spindles.
+    part(0.5, 0.085, 0.065, 0, 0.92, -0.205, bark);
+    part(0.5, 0.075, 0.065, 0, 0.64, -0.205, bark);
+    part(0.07, 0.42, 0.07, -0.215, 0.78, -0.205, wood);
+    part(0.07, 0.42, 0.07, 0.215, 0.78, -0.205, wood);
+    part(0.31, 0.22, 0.018, 0, 0.79, -0.198, this.cloth);
+    for (const px of [-0.105, 0, 0.105]) {
+      const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.2, 9), bark);
+      spindle.position.set(px, 0.79, -0.205);
+      g.add(spindle);
+    }
+    // Side stretchers and rear cross brace make the chair feel assembled.
+    for (const dz of [-0.15, 0.15]) {
+      part(0.36, 0.035, 0.035, 0, 0.19, dz, bark);
+    }
+    part(0.035, 0.035, 0.32, -0.205, 0.19, 0, bark);
+    part(0.035, 0.035, 0.32, 0.205, 0.19, 0, bark);
     if (fallen) {
       g.position.set(x, 0.22, z);
       g.rotation.set(Math.PI / 2, ry, 0, 'YXZ');
@@ -184,16 +228,23 @@ export class Props {
     this.box(1.2, 0.12, 0.62, bark, x, 2.16, z);
     this.box(0.03, 1.9, 0.57, bark, x, 1.05, z);
 
-    // Recessed door panels, a center stile and separate dark-metal pulls.
+    // Recessed raised-panel doors, moulded rails and separate cast-metal pulls.
     for (const side of [-1, 1]) {
-      this.box(0.43, 1.55, 0.025, this.cloth, x + side * 0.27, 1.12, z + 0.292);
-      this.box(0.48, 0.055, 0.055, bark, x + side * 0.27, 1.92, z + 0.3);
-      this.box(0.48, 0.055, 0.055, bark, x + side * 0.27, 0.32, z + 0.3);
-      const pull = new THREE.Mesh(
-        new THREE.SphereGeometry(0.035, 10, 8),
-        this.iron,
-      );
-      pull.position.set(x + side * 0.1, 1.1, z + 0.345);
+      const dx = x + side * 0.27;
+      this.box(0.43, 1.55, 0.025, this.cloth, dx, 1.12, z + 0.292);
+      for (const edge of [-1, 1]) {
+        this.box(0.045, 1.62, 0.045, bark, dx + edge * 0.205, 1.12, z + 0.326);
+      }
+      for (const y of [0.31, 0.79, 1.46, 1.93]) {
+        this.box(0.43, 0.045, 0.045, bark, dx, y, z + 0.326);
+      }
+      this.box(0.34, 0.72, 0.012, this.linen, dx, 1.36, z + 0.317);
+      this.box(0.34, 0.38, 0.012, this.cloth, dx, 0.57, z + 0.317);
+      const backplate = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.16, 0.018), this.iron);
+      backplate.position.set(x + side * 0.1, 1.1, z + 0.355);
+      this.env.statics.add(backplate);
+      const pull = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 10), this.iron);
+      pull.position.set(x + side * 0.1, 1.1, z + 0.385);
       this.env.statics.add(pull);
       for (const y of [0.5, 1.65]) {
         this.box(0.035, 0.12, 0.045, this.iron, x + side * 0.48, y, z + 0.31);
@@ -216,10 +267,30 @@ export class Props {
   }
 
   chest(x, z) {
-    this.box(0.9, 0.45, 0.5, this.env.m.wood, x, 0.23, z);
-    this.cyl(0.25, 0.25, 0.9, this.env.m.bark, x, 0.45, z, 0, Math.PI / 2);
-    this.box(0.1, 0.2, 0.54, this.iron, x, 0.4, z);
-    this.env.collide(x, z, 0.9, 0.5);
+    const { wood, bark } = this.env.m;
+    // Raised planked lid, recessed body panels and dark corner joinery.
+    this.box(0.92, 0.43, 0.54, wood, x, 0.235, z);
+    this.box(0.96, 0.075, 0.58, bark, x, 0.49, z);
+    this.box(0.88, 0.035, 0.5, wood, x, 0.535, z);
+    for (const side of [-1, 1]) {
+      this.box(0.045, 0.36, 0.56, bark, x + side * 0.445, 0.25, z);
+      this.box(0.92, 0.34, 0.035, bark, x, 0.25, z + side * 0.255);
+      for (const px of [-0.31, 0.31]) {
+        const nail = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), this.iron);
+        nail.position.set(x + px, 0.39, z + 0.279);
+        this.env.statics.add(nail);
+      }
+    }
+    // Forged hinge straps, hasp and key plate.
+    for (const px of [-0.27, 0.27]) {
+      this.box(0.075, 0.18, 0.035, this.iron, x + px, 0.52, z - 0.292);
+      this.box(0.035, 0.14, 0.025, this.iron, x + px, 0.42, z + 0.292);
+    }
+    this.box(0.11, 0.16, 0.035, this.iron, x, 0.39, z + 0.3);
+    const lock = new THREE.Mesh(new THREE.SphereGeometry(0.027, 10, 8), this.iron);
+    lock.position.set(x, 0.4, z + 0.326);
+    this.env.statics.add(lock);
+    this.env.collide(x, z, 0.96, 0.6);
   }
 
   hearth(x, z) {
