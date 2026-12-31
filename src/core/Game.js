@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PhysicsWorld } from '../physics/PhysicsWorld.js';
 import { SceneManager } from './SceneManager.js';
 import { AssetLoader } from './AssetLoader.js';
 import { SaveManager } from './SaveManager.js';
@@ -28,6 +29,7 @@ export class Game {
 
   async init() {
     this.save = new SaveManager();
+    this.physics = await new PhysicsWorld().init();
     this.settings = new Settings(this);
     this.view = new SceneManager(this.canvas);
     this.assets = new AssetLoader();
@@ -64,6 +66,7 @@ export class Game {
     this.clock.update(t);
     const dt = Math.min(this.clock.getDelta(), 0.05);
     this.elapsed += dt;
+    this.physics.step(dt);
 
     if (this.state === 'playing') {
       this.player.update(dt);
