@@ -8,6 +8,9 @@ const MAX = 3000;
 export class Weather {
   constructor(scene, camera) {
     this.camera = camera;
+    // Set simulation values before creating particles; drop() uses wind.
+    this.wind = 2.1;
+    this.fallSpeed = 16;
     this.positions = new Float32Array(MAX * 6);
     for (let i = 0; i < MAX; i++) this.drop(i, Math.random() * 16);
 
@@ -32,8 +35,6 @@ export class Weather {
     this.rain.raycast = () => {};
     scene.add(this.rain);
     this.shelters = [];
-    this.wind = 2.1;
-    this.fallSpeed = 16;
     this.rain.position.set(camera.position.x, 0, camera.position.z);
   }
 
