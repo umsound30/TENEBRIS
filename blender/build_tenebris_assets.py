@@ -386,6 +386,93 @@ def build_shelf():
         cylinder("Bottle neck", (x, -0.04, z + 0.15), radius * 0.42, 0.1, GLASS, vertices=14)
         cylinder("Bottle cork", (x, -0.04, z + 0.21), radius * 0.3, 0.035, BARK, vertices=10)
 
+def build_crate():
+    cube("Heavy crate body", (0, 0, 0.4), (0.8, 0.8, 0.8), WOOD, 0.025)
+    for z in (0.08, 0.72):
+        for y in (-0.42, 0.42):
+            cube("Crate front cross batten", (0, y, z), (0.86, 0.075, 0.09), BARK, 0.012)
+        for x in (-0.42, 0.42):
+            cube("Crate side cross batten", (x, 0, z), (0.075, 0.86, 0.09), BARK, 0.012)
+    for x in (-0.31, 0.31):
+        for z in (0.14, 0.66):
+            sphere("Crate iron nail", (x, -0.465, z), (0.018, 0.012, 0.018), IRON, 10, 8)
+
+def build_barrel():
+    cylinder("Coopered barrel body", (0, 0, 0.48), 0.29, 0.94, WOOD, 32, radius_top=0.25)
+    for i in range(16):
+        a = i * math.tau / 16
+        x, y = math.cos(a) * 0.28, math.sin(a) * 0.28
+        between("Individual barrel stave", (x, y, 0.08), (x * 0.9, y * 0.9, 0.88), 0.022, BARK, 0.018, 8)
+    for z, radius in ((0.18, 0.29), (0.78, 0.26)):
+        torus("Forged iron barrel hoop", (0, 0, z), radius, 0.024, IRON)
+
+def build_cart():
+    cube("Cart bed", (0, 0, 0.78), (1.35, 2.1, 0.16), WOOD, 0.025)
+    for side in (-1, 1):
+        cube("Cart side wall", (side * 0.64, 0, 1.03), (0.1, 2.05, 0.48), WOOD, 0.02)
+        for y in (-0.85, -0.25, 0.35, 0.85):
+            cube("Cart side plank seam", (side * 0.7, y, 1.03), (0.018, 0.025, 0.42), BARK, 0.005)
+        torus("Cart wheel", (side * 0.78, 0.12, 0.48), 0.43, 0.065, BARK, (0, math.pi / 2, 0))
+        cylinder("Wheel hub", (side * 0.8, 0.12, 0.48), 0.1, 0.18, IRON, 16, "X")
+        for spoke in range(10):
+            a = spoke * math.tau / 10
+            between("Wheel spoke", (side * 0.78, 0.12, 0.48),
+                    (side * 0.78, 0.12 + math.sin(a) * 0.39, 0.48 + math.cos(a) * 0.39),
+                    0.025, WOOD, 0.018, 8)
+        between("Cart handle shaft", (side * 0.42, -0.9, 0.75), (side * 0.42, -1.85, 0.62), 0.045, WOOD, 0.035)
+    cube("Cart front rail", (0, -1.0, 1.0), (1.25, 0.09, 0.4), BARK, 0.015)
+
+def build_well():
+    for i in range(16):
+        a = i * math.tau / 16
+        block = cube("Well stone block",
+                     (math.cos(a) * 0.82, math.sin(a) * 0.82, 0.48),
+                     (0.46, 0.32, 0.86), STONE, 0.045)
+        block.rotation_euler[2] = -a
+    for x in (-0.94, 0.94):
+        cube("Well timber upright", (x, 0, 1.85), (0.16, 0.18, 2.7), WOOD, 0.025)
+    between("Well cross beam", (-1.0, 0, 2.95), (1.0, 0, 2.95), 0.09, WOOD)
+    cylinder("Well winding drum", (0, 0, 2.65), 0.1, 1.75, WOOD, 16, "X")
+    # Pitched shelter roof.
+    for side in (-1, 1):
+        panel = cube("Well roof panel", (side * 0.72, 0, 3.25), (1.55, 2.35, 0.12), ROOF, 0.025)
+        panel.rotation_euler[1] = side * 0.48
+        for row in range(3):
+            for col in range(5):
+                x = side * (0.25 + row * 0.36)
+                y = -0.9 + col * 0.45
+                tile = cube("Well clay roof tile", (x, y, 3.34 - abs(x) * 0.42),
+                            (0.38, 0.43, 0.06), ROOF, 0.025)
+                tile.rotation_euler[1] = side * 0.48
+
+def build_scarecrow():
+    between("Scarecrow main post", (0, 0, 0.05), (0, 0, 2.25), 0.055, WOOD, 0.04)
+    between("Scarecrow crossbar", (-0.8, 0, 1.65), (0.8, 0, 1.65), 0.045, WOOD)
+    sphere("Burlap torso", (0, 0, 1.25), (0.32, 0.22, 0.52), FABRIC)
+    sphere("Burlap head", (0, -0.015, 2.0), (0.22, 0.2, 0.24), FABRIC)
+    cube("Scarecrow stitched face patch", (0, -0.21, 2.0), (0.16, 0.018, 0.12), BARK, 0.012)
+    for side in (-1, 1):
+        sphere("Button eye", (side * 0.06, -0.225, 2.04), (0.018, 0.012, 0.018), IRON, 10, 8)
+        between("Hanging cloth sleeve", (side * 0.35, 0, 1.58), (side * 0.58, 0, 1.1), 0.11, FABRIC, 0.075)
+        for i in range(3):
+            between("Straw hand bundle", (side * 0.6, 0, 1.15),
+                    (side * (0.72 + i * 0.035), -0.015, 0.9 + i * 0.08), 0.018, BARK, 0.008, 8)
+    # A floppy, weather-beaten hat.
+    cylinder("Scarecrow hat brim", (0, 0, 2.2), 0.32, 0.055, BARK, 24)
+    cylinder("Scarecrow hat crown", (0, 0, 2.36), 0.19, 0.28, BARK, 20, radius_top=0.14)
+
+def build_rock():
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1, location=(0, 0, 0.45))
+    rock = bpy.context.object
+    rock.name = "Weathered irregular field stone"
+    rock.scale = (0.72, 0.55, 0.42)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    rock.data.materials.append(STONE)
+    bevel = rock.modifiers.new("Soft eroded stone edges", "BEVEL")
+    bevel.width = 0.025
+    bevel.segments = 2
+    rock.modifiers.new("Weighted normals", "WEIGHTED_NORMAL")
+
 def build_watcher():
     clear_scene()
     materials()
@@ -574,6 +661,12 @@ def main():
     export_simple("wardrobe", build_wardrobe)
     export_simple("chest", build_chest)
     export_simple("shelf", build_shelf)
+    export_simple("crate", build_crate)
+    export_simple("barrel", build_barrel)
+    export_simple("cart", build_cart)
+    export_simple("well", build_well)
+    export_simple("scarecrow", build_scarecrow)
+    export_simple("rock", build_rock)
     build_watcher()
     # The radio has its own dedicated Blender script and is rebuilt last.
     runpy.run_path(os.path.join(ROOT, "blender", "build_interior_assets.py"))
