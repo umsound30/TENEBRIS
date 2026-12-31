@@ -31,6 +31,7 @@ export class Controls {
       }
       if (e.code === 'KeyC') game.player.crouched = !game.player.crouched;
       if (e.code === 'KeyE') game.interaction.use();
+      if (e.code === 'KeyG') game.decoy.throw();
     });
     document.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => this.clear());
