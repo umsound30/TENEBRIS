@@ -29,6 +29,7 @@ export class Player {
   crouched = false;
   height = 0;
   vy = 0;
+  grounded = true;
   eye = EYE;
   noiseLevel = 0;
   physicsCharacter: any = null;
@@ -52,6 +53,7 @@ export class Player {
       noiseLevel: 0,
       height: 0,
       vy: 0,
+      grounded: true,
       eye: crouched ? CROUCH_EYE : EYE,
     });
 
@@ -82,7 +84,7 @@ export class Player {
   }
 
   jump(): void {
-    if (this.height > 0) return;
+    if (!this.grounded) return;
     if (this.crouched) {
       this.crouched = false;
       return;
@@ -90,6 +92,7 @@ export class Player {
 
     this.vy = 4.3;
     this.height = 0.001;
+    this.grounded = false;
     const surface = this.game.level.weather.getIndoorMix(this.x, this.z) > 0.6
       ? 'wood'
       : 'earth';
@@ -97,15 +100,17 @@ export class Player {
     this.game.noise(this.x, this.z, 7);
   }
 
-  fall(dt: number): void {
-    if (this.height <= 0) return;
-
+  /** Return the requested vertical displacement; Rapier resolves the collision. */
+  fall(dt: number): number {
+    if (this.grounded && this.vy <= 0) return 0;
     this.vy -= 13 * dt;
-    this.height += this.vy * dt;
-    if (this.height > 0) return;
+    return this.vy * dt;
+  }
 
+  land(): void {
     this.height = 0;
     this.vy = 0;
+    this.grounded = true;
     this.game.audio.land();
     this.game.noise(this.x, this.z, this.cover() ? 18 : 14);
   }
@@ -118,7 +123,7 @@ export class Player {
   }
 
   update(dt: number): void {
-    this.fall(dt);
+    const verticalDelta = this.fall(dt);
     const controls = this.game.controls;
     let forward =
       (controls.held('KeyW', 'ArrowUp') ? 1 : 0) -
@@ -127,7 +132,10 @@ export class Player {
       (controls.held('KeyD', 'ArrowRight') ? 1 : 0) -
       (controls.held('KeyA', 'ArrowLeft') ? 1 : 0);
     const length = Math.hypot(forward, right);
-    let bob = 0;
+    let moveX = 0;
+    let moveZ = 0;
+    let running = false;
+    let speed = 0;
 
     this.noiseLevel = Math.max(0, this.noiseLevel - dt * 0.9);
     this.eye += (
@@ -135,30 +143,31 @@ export class Player {
     ) * Math.min(1, dt * 8);
 
     if (length > 0) {
-      const running = !this.crouched &&
+      running = !this.crouched &&
         controls.held('ShiftLeft', 'ShiftRight');
-      const speed = (this.crouched ? 1.4 : running ? 5.2 : 2.8) * dt;
+      speed = (this.crouched ? 1.4 : running ? 5.2 : 2.8) * dt;
       forward /= length;
       right /= length;
 
       const sin = Math.sin(this.yaw);
       const cos = Math.cos(this.yaw);
-      // Rapier's character controller resolves wall sliding for the combined move.
-      this.tryMove(
-        (-sin * forward + cos * right) * speed,
-        (-cos * forward - sin * right) * speed,
-      );
+      moveX = (-sin * forward + cos * right) * speed;
+      moveZ = (-cos * forward - sin * right) * speed;
 
       const previousStep = Math.floor(this.stride / Math.PI);
       this.stride += speed * (running ? 1.9 : 2.3);
-      if (Math.floor(this.stride / Math.PI) !== previousStep && !this.height) {
+      if (Math.floor(this.stride / Math.PI) !== previousStep && this.grounded) {
         this.footstep(running);
       }
-      bob = this.height
-        ? 0
-        : Math.abs(Math.sin(this.stride)) * (running ? 0.07 : 0.04);
     }
 
+    // One controller query per frame prevents vertical and lateral moves
+    // from overwriting one another.
+    this.tryMove(moveX, verticalDelta, moveZ);
+
+    const bob = this.grounded && length > 0
+      ? Math.abs(Math.sin(this.stride)) * (running ? 0.07 : 0.04)
+      : 0;
     this.apply(bob);
   }
 
@@ -179,11 +188,26 @@ export class Player {
     this.game.noise(this.x, this.z, radius);
   }
 
-  tryMove(dx: number, dz: number): void {
-    const moved = this.game.physics.movePlayer(dx, dz);
+  tryMove(dx: number, dy: number, dz: number): void {
+    const wasAirborne = !this.grounded;
+    const moved = this.game.physics.movePlayer(dx, dy, dz);
+
     if (moved) {
       this.x = moved.x;
       this.z = moved.z;
+      this.height = Math.max(0, moved.y - 0.9);
+      this.grounded = moved.grounded;
+
+      // Stop upward velocity when the capsule hits an overhead obstacle.
+      if (dy > 0 && moved.movementY < dy - 0.0001) {
+        this.vy = 0;
+      }
+
+      if (this.grounded) {
+        this.height = 0;
+        if (wasAirborne) this.land();
+        else if (this.vy < 0) this.vy = 0;
+      }
       return;
     }
 
@@ -202,6 +226,10 @@ export class Player {
       this.x = nextX;
       this.z = nextZ;
     }
+
+    this.height = Math.max(0, this.height + dy);
+    this.grounded = this.height === 0 && dy <= 0;
+    if (this.grounded && wasAirborne) this.land();
   }
 
   apply(bob: number): void {
