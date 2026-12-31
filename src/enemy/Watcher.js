@@ -247,6 +247,7 @@ export class Watcher {
     this.attacking = false;
     this.attackTimer = 0;
     this.attackCooldown = 0;
+    this.hideInspect = 0;
     this.body.position.set(0, 0, 0);
     if (this.mixer) {
       for (const action of this.animationActions.values()) action.stop();
@@ -461,7 +462,21 @@ export class Watcher {
 
     const { player } = this.game;
     const distance = Math.hypot(player.x - this.x, player.z - this.z);
-    if (this.mixer && this.grace <= 0) {
+    if (player.hiding && this.grace <= 0
+      && ['investigate', 'search', 'hunt'].includes(this.state)
+      && distance < 2.7) {
+      this.hideInspect += dt;
+      this.path = [];
+      this.goal = null;
+      this.listen = Math.max(this.listen, 0.15);
+      if (this.hideInspect >= 2.6) {
+        this.game.die();
+        return;
+      }
+    } else {
+      this.hideInspect = 0;
+    }
+    if (this.mixer && this.grace <= 0 && !player.hiding) {
       if (!this.attacking && this.attackCooldown <= 0 && distance < 1.5) {
         this.attacking = true;
         this.attackTimer = 0.82;
@@ -477,7 +492,7 @@ export class Watcher {
     const proximity = clamp(1 - (distance - 1.8) / 10, 0, 1);
     const stateWeight = this.state === 'hunt' ? 1 : this.state === 'investigate' ? 0.38 : this.state === 'search' ? 0.28 : 0.08;
     this.threat = proximity * stateWeight;
-    if (!this.mixer && distance < CATCH && this.grace <= 0) this.game.die();
+    if (!player.hiding && !this.mixer && distance < CATCH && this.grace <= 0) this.game.die();
   }
 
   walk(dt) {
