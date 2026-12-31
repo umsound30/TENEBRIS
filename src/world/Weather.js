@@ -7,28 +7,37 @@ export class Weather {
   constructor(scene, camera) {
     this.camera = camera;
     this.positions = new Float32Array(MAX * 6);
-    for (let i = 0; i < MAX; i++) this.drop(i, Math.random() * 14);
+    for (let i = 0; i < MAX; i++) this.drop(i, Math.random() * 16);
 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(this.positions, 3));
     this.rain = new THREE.LineSegments(
       geo,
-      new THREE.LineBasicMaterial({ color: 0x8ba3c4, transparent: true, opacity: 0.22 }),
+      new THREE.LineBasicMaterial({
+        color: 0x9eb4d0, transparent: true, opacity: 0.3,
+        depthWrite: false, blending: THREE.NormalBlending,
+      }),
     );
     this.rain.frustumCulled = false;
     this.rain.raycast = () => {};
     scene.add(this.rain);
     this.shelters = [];
+    this.wind = 2.1;
+    this.fallSpeed = 16;
+    this.rain.position.set(camera.position.x, 0, camera.position.z);
   }
 
   drop(i, y) {
-    const cx = this.camera.position.x + (Math.random() - 0.5) * 30;
-    const cz = this.camera.position.z + (Math.random() - 0.5) * 30;
-    this.positions.set([cx, y, cz, cx, y + 0.35, cz], i * 6);
+    // Particle coordinates are camera-local so the rain field follows the player.
+    const x = (Math.random() - 0.5) * 34;
+    const z = (Math.random() - 0.5) * 34;
+    const length = 0.42 + Math.random() * 0.24;
+    const o = i * 6;
+    this.positions.set([x, y, z, x - this.wind * 0.035, y + length, z], o);
   }
 
   setCount(n) {
-    this.count = Math.min(n, MAX);
+    this.count = Math.max(0, Math.min(n, MAX));
     this.rain.geometry.setDrawRange(0, this.count * 2);
   }
 
@@ -42,15 +51,25 @@ export class Weather {
 
   update(dt) {
     const p = this.positions;
-    for (let i = 0; i < (this.count ?? MAX); i++) {
+    const count = this.count ?? MAX;
+    this.rain.position.set(this.camera.position.x, 0, this.camera.position.z);
+
+    for (let i = 0; i < count; i++) {
       const o = i * 6;
-      p[o + 1] -= 13 * dt;
-      p[o + 4] -= 13 * dt;
-      // Keep the rain outside the houses.
-      const inside = p[o + 1] < 4.5 && this.shelters.some(
-        (s) => p[o] > s.minX && p[o] < s.maxX && p[o + 2] > s.minZ && p[o + 2] < s.maxZ,
+      p[o] -= this.wind * dt;
+      p[o + 1] -= this.fallSpeed * dt;
+      p[o + 3] -= this.wind * dt;
+      p[o + 4] -= this.fallSpeed * dt;
+
+      const worldX = p[o] + this.rain.position.x;
+      const worldZ = p[o + 2] + this.rain.position.z;
+      const worldY = p[o + 1];
+      const inside = worldY < 4.5 && this.shelters.some(
+        (s) => worldX > s.minX && worldX < s.maxX && worldZ > s.minZ && worldZ < s.maxZ,
       );
-      if (p[o + 1] < 0 || inside) this.drop(i, 10 + Math.random() * 4);
+      if (worldY < 0 || inside || Math.abs(p[o]) > 19 || Math.abs(p[o + +2]) > 19) {
+        this.drop(i, 12 + Math.random() * 5);
+      }
     }
     this.rain.geometry.attributes.position.needsUpdate = true;
   }
