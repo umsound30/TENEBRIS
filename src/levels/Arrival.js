@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Environment } from '../world/Environment.js';
 import { Lighting } from '../world/Lighting.js';
 import { Weather } from '../world/Weather.js';
@@ -77,6 +78,54 @@ export class Arrival {
     env.box(1.2, 5.2, 1.4, m.stone, -2.8, 2.6, -18, { solid: true });
     env.box(1.2, 5.2, 1.4, m.stone, 2.8, 2.6, -18, { solid: true });
     env.box(6.8, 0.8, 1.4, m.stone, 0, 5.6, -18);
+
+    // Individually beveled stone courses break the two long gate walls into blocks.
+    const gateStoneGeometry = new RoundedBoxGeometry(0.72, 0.34, 0.15, 2, 0.035);
+    const gateStoneBlocks = [];
+    for (const wallX of [-16.2, 16.2]) {
+      for (const face of [-1, 1]) {
+        for (let row = 0; row < 10; row++) {
+          const y = 0.23 + row * 0.38;
+          const stagger = row % 2 ? 0.36 : 0;
+          for (let column = 0; column < 37; column++) {
+            const x = wallX - 13.55 + column * 0.75 + stagger;
+            if (x < wallX - 13.8 || x > wallX + 13.8) continue;
+            const variation = Math.sin(x * 2.71 + row * 8.3 + face);
+            const block = new THREE.Object3D();
+            block.position.set(
+              x,
+              y + variation * 0.014,
+              -18 + face * 0.575,
+            );
+            block.rotation.set(0, face < 0 ? Math.PI : 0, variation * 0.012);
+            block.scale.set(
+              0.94 + (Math.sin(x * 1.7) + 1) * 0.035,
+              0.93 + (Math.cos(row * 2.4 + x) + 1) * 0.035,
+              0.94,
+            );
+            gateStoneBlocks.push(block);
+          }
+        }
+      }
+    }
+
+    const gateMasonry = new THREE.InstancedMesh(
+      gateStoneGeometry,
+      m.stone,
+      gateStoneBlocks.length,
+    );
+    gateStoneBlocks.forEach((block, index) => {
+      block.updateMatrix();
+      gateMasonry.setMatrixAt(index, block.matrix);
+      const shade = 0.82 + (Math.sin(index * 5.13) + 1) * 0.07;
+      gateMasonry.setColorAt(index, new THREE.Color(shade, shade * 0.99, shade * 0.96));
+    });
+    gateMasonry.instanceMatrix.needsUpdate = true;
+    if (gateMasonry.instanceColor) gateMasonry.instanceColor.needsUpdate = true;
+    gateMasonry.castShadow = true;
+    gateMasonry.receiveShadow = true;
+    gateMasonry.name = 'TENEBRIS_Gate_Masonry';
+    scene.add(gateMasonry);
 
     const iron = new THREE.MeshStandardMaterial({
       color: 0x202326,
