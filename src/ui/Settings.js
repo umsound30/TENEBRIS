@@ -39,6 +39,7 @@ export class Settings {
           <option value="low">Low — integrated graphics</option>
           <option value="medium">Medium — balanced</option>
           <option value="high">High — stronger GPU</option>
+          <option value="ultra">Ultra — maximum detail</option>
         </select>
       </label>
       <label>Effects volume <input name="volume" type="range" min="0" max="1" step="0.05"></label>
