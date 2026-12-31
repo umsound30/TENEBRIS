@@ -53,8 +53,16 @@ export class Lighting {
     const cloudVeil = 0.94
       + Math.sin(time * 0.021 + 1.3) * 0.026
       + Math.sin(time * 0.008 - 0.6) * 0.018;
-    this.moonLight.intensity = this.moonBaseIntensity * cloudVeil;
-    this.skyFill.intensity = this.skyBaseIntensity * (1.04 - cloudVeil * 0.08);
+    // Distant lightning briefly lifts the storm lighting. The staggered,
+    // narrow pulses repeat on a long cycle so flashes feel irregular, not rhythmic.
+    const stormPhase = time % 43;
+    const flash = Math.min(1,
+      Math.exp(-Math.pow((stormPhase - 12.7) / 0.075, 2))
+      + 0.62 * Math.exp(-Math.pow((stormPhase - 13.04) / 0.12, 2))
+      + 0.34 * Math.exp(-Math.pow((stormPhase - 32.6) / 0.1, 2)),
+    );
+    this.moonLight.intensity = this.moonBaseIntensity * cloudVeil + flash * 2.35;
+    this.skyFill.intensity = this.skyBaseIntensity * (1.04 - cloudVeil * 0.08) + flash * 0.72;
     if (this.baseFogDensity !== null) {
       this.scene.fog.density = this.baseFogDensity * (1.08 - cloudVeil * 0.08);
     }
