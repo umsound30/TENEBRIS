@@ -1,10 +1,5 @@
 import * as THREE from 'three';
-
-const QUALITY = {
-  low: { ratio: 0.7, shadows: false, mapSize: 512, rain: 450, grass: 4500, grassDistance: 17 },
-  medium: { ratio: 1, shadows: true, mapSize: 1536, rain: 1100, grass: 12500, grassDistance: 27 },
-  high: { ratio: 1.3, shadows: true, mapSize: 2048, rain: 2100, grass: 20500, grassDistance: 37 },
-};
+import { QUALITY_PRESETS, resolveQualityPreset } from '../engine/RenderQuality.ts';
 
 export class SceneManager {
   constructor(canvas) {
@@ -27,13 +22,13 @@ export class SceneManager {
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.08, 220);
     this.camera.rotation.order = 'YXZ';
     this.scene.add(this.camera);
-    this.quality = QUALITY.medium;
+    this.quality = QUALITY_PRESETS.medium;
 
     window.addEventListener('resize', () => this.resize());
   }
 
   setQuality(name) {
-    this.quality = QUALITY[name] ?? QUALITY.medium;
+    this.quality = resolveQualityPreset(name);
     this.renderer.shadowMap.enabled = this.quality.shadows;
     this.scene.traverse((o) => {
       if (o.isLight && o.shadow) {
