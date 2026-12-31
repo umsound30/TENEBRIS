@@ -1,0 +1,196 @@
+import * as THREE from 'three';
+
+// Furniture and village clutter. Static pieces are merged later by Environment.bake().
+export class Props {
+  constructor(env) {
+    this.env = env;
+    const std = (color, roughness = 0.9, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+    this.cloth = std(0x4a3f3a, 1);
+    this.linen = std(0x8a8272, 1);
+    this.iron = std(0x2b2c2e, 0.6, 0.7);
+    this.hay = std(0x7d6a32, 1);
+    this.glass = std(0x2e4a3c, 0.2, 0.3);
+    this.rug = std(0x4a1d18, 1);
+    this.seed = 0x51a7e;
+  }
+
+  random() {
+    // A seeded generator keeps furniture and clutter in the same place every run.
+    this.seed = (this.seed * 1664525 + 1013904223) >>> 0;
+    return this.seed / 0x100000000;
+  }
+
+  box(w, h, d, mat, x, y, z, ry = 0) {
+    const mesh = this.env.box(w, h, d, mat, x, y, z);
+    mesh.rotation.y = ry;
+    return mesh;
+  }
+
+  shape(geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) {
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, y, z);
+    mesh.rotation.set(rx, ry, rz);
+    mesh.castShadow = mesh.receiveShadow = true;
+    this.env.statics.add(mesh);
+    return mesh;
+  }
+
+  cyl(top, bottom, h, mat, x, y, z, rx = 0, rz = 0) {
+    return this.shape(new THREE.CylinderGeometry(top, bottom, h, 12), mat, x, y, z, rx, 0, rz);
+  }
+
+  crate(x, z, s = 0.7, y = 0) {
+    const ry = this.random() * 0.5;
+    this.box(s, s, s, this.env.m.wood, x, y + s / 2, z, ry);
+    for (const h of [0.08, s - 0.08]) this.box(s + 0.04, 0.07, s + 0.04, this.env.m.bark, x, y + h, z, ry);
+    if (!y) this.env.collide(x, z, s, s);
+  }
+
+  barrel(x, z) {
+    this.cyl(0.3, 0.3, 0.95, this.env.m.wood, x, 0.48, z);
+    for (const y of [0.18, 0.78]) this.cyl(0.32, 0.32, 0.06, this.iron, x, y, z);
+    this.env.collide(x, z, 0.62, 0.62);
+  }
+
+  bed(x, z) {
+    this.box(2, 0.3, 1, this.env.m.wood, x, 0.3, z);
+    this.box(1.9, 0.16, 0.92, this.linen, x, 0.52, z);
+    this.box(1.2, 0.07, 0.96, this.cloth, x + 0.32, 0.63, z);
+    this.box(0.35, 0.12, 0.6, this.linen, x - 0.7, 0.65, z);
+    this.box(0.1, 0.95, 1.05, this.env.m.wood, x - 1.02, 0.48, z);
+    this.env.collide(x, z, 2.1, 1.05);
+  }
+
+  chair(x, z, ry = 0, fallen = false) {
+    const g = new THREE.Group();
+    const part = (w, h, d, px, py, pz) => this.env.box(w, h, d, this.env.m.wood, px, py, pz, { parent: g });
+    part(0.45, 0.05, 0.45, 0, 0.45, 0);
+    part(0.45, 0.55, 0.05, 0, 0.74, -0.2);
+    for (const [dx, dz] of [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]]) part(0.05, 0.45, 0.05, dx, 0.22, dz);
+    g.position.set(x, fallen ? 0.22 : 0, z);
+    g.rotation.set(fallen ? Math.PI / 2 : 0, ry, 0, 'YXZ');
+    this.env.statics.add(g);
+  }
+
+  shelf(x, z, length = 1.8) {
+    for (const y of [1.2, 1.75]) {
+      this.box(length, 0.05, 0.28, this.env.m.wood, x, y, z);
+      for (let i = -length / 2 + 0.15; i < length / 2 - 0.1; i += 0.22 + this.random() * 0.15) {
+        const h = 0.12 + this.random() * 0.22;
+        this.cyl(0.04, 0.065, h, this.random() > 0.5 ? this.glass : this.linen, x + i, y + 0.03 + h / 2, z);
+      }
+    }
+  }
+
+  wardrobe(x, z) {
+    const { wood, bark } = this.env.m;
+    this.box(1.1, 2.1, 0.55, wood, x, 1.05, z);
+    this.box(1.2, 0.12, 0.62, bark, x, 2.16, z);
+    this.box(0.03, 1.9, 0.57, bark, x, 1.05, z);
+    for (const dx of [-0.1, 0.1]) this.box(0.05, 0.15, 0.6, this.iron, x + dx, 1.1, z);
+    this.env.collide(x, z, 1.1, 0.55);
+  }
+
+  chest(x, z) {
+    this.box(0.9, 0.45, 0.5, this.env.m.wood, x, 0.23, z);
+    this.cyl(0.25, 0.25, 0.9, this.env.m.bark, x, 0.45, z, 0, Math.PI / 2);
+    this.box(0.1, 0.2, 0.54, this.iron, x, 0.4, z);
+    this.env.collide(x, z, 0.9, 0.5);
+  }
+
+  hearth(x, z) {
+    const { stone, bark } = this.env.m;
+    for (const dx of [-0.6, 0.6]) this.box(0.3, 1.1, 0.45, stone, x + dx, 0.55, z);
+    this.box(1.6, 0.25, 0.55, stone, x, 1.2, z);
+    this.box(0.8, 1.6, 0.4, stone, x, 2.1, z);
+    for (let i = 0; i < 4; i++) this.cyl(0.05, 0.06, 0.7, bark, x + (i - 1.5) * 0.15, 0.1, z, 0.3 * i, Math.PI / 2);
+    this.env.collide(x, z, 1.5, 0.5);
+  }
+
+  rugAt(x, z) {
+    this.box(2.2, 0.02, 1.4, this.rug, x, 0.07, z);
+  }
+
+  well(x, z) {
+    const { stone, wood, roof } = this.env.m;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      this.box(0.5, 0.85, 0.28, stone, x + Math.cos(a) * 0.9, 0.42, z + Math.sin(a) * 0.9, -a + Math.PI / 2);
+    }
+    for (const s of [-1, 1]) this.box(0.14, 2.4, 0.14, wood, x + s * 0.95, 1.2, z);
+    this.cyl(0.08, 0.08, 1.9, wood, x, 1.85, z, 0, Math.PI / 2);
+    this.shape(new THREE.ConeGeometry(1.5, 0.8, 4), roof, x, 2.8, z, 0, Math.PI / 4);
+    this.cyl(0.18, 0.14, 0.3, wood, x + 0.2, 1.2, z);
+    this.box(0.02, 0.6, 0.02, this.iron, x + 0.2, 1.65, z);
+    this.env.collide(x, z, 2.1, 2.1);
+  }
+
+  cart(x, z) {
+    const { wood, bark } = this.env.m;
+    this.box(1.3, 0.12, 2.2, wood, x, 0.75, z);
+    for (const s of [-1, 1]) {
+      this.box(0.08, 0.4, 2.2, wood, x + s * 0.65, 1, z);
+      this.shape(new THREE.TorusGeometry(0.5, 0.07, 6, 20), bark, x + s * 0.8, 0.55, z + 0.3, 0, Math.PI / 2);
+      this.box(0.06, 0.9, 0.06, bark, x + s * 0.8, 0.55, z + 0.3);
+      this.box(0.06, 0.06, 0.9, bark, x + s * 0.8, 0.55, z + 0.3);
+      this.box(0.09, 0.09, 1.6, wood, x + s * 0.4, 0.55, z - 1.7);
+    }
+    this.env.collide(x, z, 1.8, 2.3);
+  }
+
+  fence(x1, z1, x2, z2) {
+    const len = Math.hypot(x2 - x1, z2 - z1);
+    const n = Math.round(len / 0.9);
+    const ry = Math.atan2(x2 - x1, z2 - z1);
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const post = this.box(0.1, 0.9 + this.random() * 0.2, 0.1, this.env.m.bark, x1 + (x2 - x1) * t, 0.45, z1 + (z2 - z1) * t, ry);
+      post.rotation.z = (this.random() - 0.5) * 0.15;
+    }
+    for (const y of [0.4, 0.75]) this.box(0.05, 0.08, len, this.env.m.wood, (x1 + x2) / 2, y, (z1 + z2) / 2, ry);
+    this.env.collide((x1 + x2) / 2, (z1 + z2) / 2, Math.abs(x2 - x1) || 0.15, Math.abs(z2 - z1) || 0.15);
+  }
+
+  grave(x, z) {
+    const lean = (this.random() - 0.5) * 0.25;
+    this.box(0.55, 0.8, 0.14, this.env.m.stone, x, 0.4, z).rotation.z = lean;
+    this.cyl(0.275, 0.275, 0.14, this.env.m.stone, x - Math.sin(lean) * 0.4, 0.8, z, Math.PI / 2);
+    this.env.collide(x, z, 0.55, 0.2);
+  }
+
+  woodpile(x, z) {
+    for (let row = 0; row < 4; row++) {
+      for (let i = 0; i < 6 - row; i++) {
+        this.cyl(0.13, 0.13, 1.1, this.env.m.bark, x + (i - (5 - row) / 2) * 0.27, 0.13 + row * 0.23, z, Math.PI / 2);
+      }
+    }
+    this.env.collide(x, z, 1.7, 1.1);
+  }
+
+  bale(x, z, ry = 0) {
+    this.box(1.2, 0.65, 0.7, this.hay, x, 0.33, z, ry);
+    this.env.collide(x, z, 1.1, 0.9);
+  }
+
+  rock(x, z, s = 0.5) {
+    const rock = this.shape(new THREE.DodecahedronGeometry(s, 0), this.env.m.stone, x, s * 0.35, z, this.random(), this.random() * 6);
+    rock.scale.y = 0.65;
+    if (s > 0.45) this.env.collide(x, z, s * 1.4, s * 1.4);
+  }
+
+  lampPost(x, z) {
+    this.cyl(0.06, 0.09, 3, this.iron, x, 1.5, z);
+    this.box(0.6, 0.06, 0.06, this.iron, x + 0.25, 2.95, z);
+    this.box(0.24, 0.3, 0.24, this.iron, x + 0.5, 2.72, z);
+    this.env.collide(x, z, 0.2, 0.2);
+  }
+
+  scarecrow(x, z) {
+    this.box(0.1, 1.9, 0.1, this.env.m.wood, x, 0.95, z);
+    this.box(1.4, 0.08, 0.08, this.env.m.wood, x, 1.45, z);
+    this.box(0.5, 0.75, 0.28, this.cloth, x, 1.2, z);
+    this.shape(new THREE.SphereGeometry(0.2, 10, 8), this.hay, x, 1.85, z);
+    this.cyl(0.05, 0.35, 0.25, this.cloth, x, 2.05, z);
+    this.env.collide(x, z, 0.3, 0.3);
+  }
+}

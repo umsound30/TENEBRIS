@@ -1,0 +1,11 @@
+TENEBRIS v3.5 verification report
+
+Passed:
+- JavaScript syntax check for all files under src/ and tests/.
+- Node automated test suite: 9/9 passing.
+- Package version and package-lock root version both set to 3.5.0.
+
+Not verified:
+- Vite production build and live browser runtime. npm ci timed out in the build environment, leaving Vite unavailable.
+
+This release adds procedural interior detailing and optional evidence interactions. It does not claim photogrammetry-quality interior assets or a 2.5 GB production asset library.

@@ -1,0 +1,343 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { Door } from './Door.js';
+
+const H = 3; // wall height
+const T = 0.3; // wall thickness
+
+// Reusable builders. Every solid piece can register a 2D collider.
+export class Environment {
+  constructor(scene, materials) {
+    this.scene = scene;
+    this.m = materials;
+    this.colliders = [];
+    this.doors = [];
+    this.trees = [];
+    this.statics = new THREE.Group();
+    scene.add(this.statics);
+  }
+
+  /** Merge scenery that never moves into one mesh per material, to keep draw calls low. */
+  bake() {
+    this.statics.updateMatrixWorld(true);
+    const groups = new Map();
+    this.statics.traverse((o) => {
+      if (!o.isMesh) return;
+      const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      geo.applyMatrix4(o.matrixWorld);
+      if (!groups.has(o.material)) groups.set(o.material, []);
+      groups.get(o.material).push(geo);
+    });
+    this.scene.remove(this.statics);
+    for (const [material, list] of groups) {
+      const merged = mergeGeometries(list, false);
+      for (const geometry of list) geometry.dispose();
+      if (!merged) continue;
+      const mesh = new THREE.Mesh(merged, material);
+      mesh.castShadow = mesh.receiveShadow = true;
+      this.scene.add(mesh);
+    }
+    // The merged scene now owns the combined geometries; release the source meshes.
+    this.statics.traverse((object) => {
+      if (object.isMesh) object.geometry.dispose();
+    });
+    this.statics.clear();
+  }
+
+  box(w, h, d, mat, x, y, z, { solid = false, parent = this.statics } = {}) {
+    const geo = new THREE.BoxGeometry(w, h, d);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = mesh.receiveShadow = true;
+    parent.add(mesh);
+    if (solid) this.collide(x, z, w, d);
+    return mesh;
+  }
+
+  collide(x, z, w, d) {
+    const c = { minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, off: false };
+    this.colliders.push(c);
+    return c;
+  }
+
+  ground() {
+    const g = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), this.m.ground);
+    g.rotation.x = -Math.PI / 2;
+    g.receiveShadow = true;
+    this.scene.add(g);
+
+    // A distinct, compacted track gives the road a readable surface break.
+    const trackMap = this.m.ground.map.clone();
+    const trackNormal = this.m.ground.normalMap.clone();
+    const trackRoughness = this.m.ground.roughnessMap.clone();
+    for (const map of [trackMap, trackNormal, trackRoughness]) {
+      map.repeat.set(2.2, 22);
+      map.needsUpdate = true;
+    }
+    const trackMaterial = new THREE.MeshStandardMaterial({
+      map: trackMap,
+      normalMap: trackNormal,
+      roughnessMap: trackRoughness,
+      roughness: 0.98,
+      color: 0xaaa398,
+    });
+    trackMaterial.normalScale.set(0.42, 0.42);
+    const track = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 118), trackMaterial);
+    track.rotation.x = -Math.PI / 2;
+    track.position.set(0, 0.009, -20);
+    track.receiveShadow = true;
+    this.scene.add(track);
+
+    // Two shallow, dark wheel ruts break up the otherwise flat path.
+    const rutMaterial = new THREE.MeshStandardMaterial({ color: 0x494438, roughness: 1 });
+    for (const x of [-1.05, 1.05]) {
+      const rut = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.012, 116), rutMaterial);
+      rut.position.set(x, 0.014, -20);
+      rut.receiveShadow = true;
+      this.scene.add(rut);
+    }
+
+    const stone = new THREE.DodecahedronGeometry(0.3, 0);
+    const stones = new THREE.InstancedMesh(stone, this.m.stone, 420);
+    const o = new THREE.Object3D();
+    for (let i = 0; i < stones.count; i++) {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      o.position.set(side * (2.2 + Math.random() * 2.1), 0, 48 - Math.random() * 100);
+      o.rotation.set(Math.random() * 0.08, Math.random() * 6, Math.random() * 0.08);
+      o.scale.set(0.45 + Math.random() * 0.8, 0.12 + Math.random() * 0.1, 0.45 + Math.random() * 0.8);
+      o.updateMatrix();
+      stones.setMatrixAt(i, o.matrix);
+    }
+    stones.receiveShadow = true;
+    this.scene.add(stones);
+  }
+
+  /**
+   * A house whose doorway faces the road. `face` is +1 for a door on the +x side,
+   * -1 for the -x side. Returns the hinged door and its collider.
+   */
+  house(cx, cz, face, { w = 6, d = 7, open = false } = {}) {
+    const { stone, wood, roof, plaster } = this.m;
+    const door = 1.3;
+    const front = cx + (face * w) / 2;
+    const side = (d - door) / 2;
+    const wallY = H / 2;
+
+    // Outer stone shell and the three internal plaster faces.
+    this.box(T, H, d + T, stone, cx - (face * w) / 2, wallY, cz, { solid: true });
+    this.box(w, H, T, stone, cx, wallY, cz - d / 2, { solid: true });
+    this.box(w, H, T, stone, cx, wallY, cz + d / 2, { solid: true });
+    this.box(T, H, side, stone, front, wallY, cz - (door + side) / 2, { solid: true });
+    this.box(T, H, side, stone, front, wallY, cz + (door + side) / 2, { solid: true });
+    this.box(T, H - 2.3, door, wood, front, 2.3 + (H - 2.3) / 2, cz);
+    this.box(w - T, 0.08, d - T, wood, cx, 0.04, cz);
+
+    const insideX = cx - face * (w / 2 - T / 2 - 0.012);
+    this.box(0.025, H - 0.3, d - 0.42, plaster, insideX, wallY, cz);
+    for (const zSide of [-1, 1]) {
+      this.box(w - 0.4, H - 0.3, 0.025, plaster, cx, wallY, cz + zSide * (d / 2 - T / 2 - 0.012));
+    }
+
+    // Heavy timber corner posts, sill courses and interior roof supports.
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        this.box(0.16, H + 0.08, 0.16, wood, cx + sx * (w / 2 - 0.16), wallY, cz + sz * (d / 2 - 0.16));
+      }
+    }
+    this.box(w + 0.18, 0.22, T + 0.12, stone, cx, 0.13, cz - d / 2);
+    this.box(w + 0.18, 0.22, T + 0.12, stone, cx, 0.13, cz + d / 2);
+    this.box(T + 0.12, 0.22, d, stone, cx - face * w / 2, 0.13, cz);
+    this.box(0.14, 0.14, d - T, wood, cx, H - 0.18, cz);
+
+    // Triangular gable infill with a pitched, tiled roof rather than a flat lid.
+    const shape = new THREE.Shape()
+      .moveTo(-w / 2 - 0.45, 0)
+      .lineTo(w / 2 + 0.45, 0)
+      .lineTo(0, 2.15)
+      .closePath();
+    const gable = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: d + 0.8, bevelEnabled: false }), stone);
+    gable.position.set(cx, H, cz - d / 2 - 0.4);
+    gable.castShadow = gable.receiveShadow = true;
+    this.statics.add(gable);
+
+    const roofRise = 2.15;
+    const slopeAngle = Math.atan2(roofRise, w / 2 + 0.4);
+    const slopeLength = Math.hypot(w / 2 + 0.4, roofRise);
+    for (const sx of [-1, 1]) {
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(slopeLength + 0.16, 0.18, d + 1.05), roof);
+      panel.position.set(cx + sx * (w / 4 + 0.2), H + roofRise / 2, cz);
+      panel.rotation.z = sx < 0 ? slopeAngle : -slopeAngle;
+      panel.castShadow = panel.receiveShadow = true;
+      this.statics.add(panel);
+
+      // Exposed rafters create a visible underside when the player enters.
+      for (let z = -d / 2 + 0.35; z <= d / 2 - 0.2; z += 1.45) {
+        const rafter = new THREE.Mesh(new THREE.BoxGeometry(slopeLength - 0.12, 0.12, 0.13), wood);
+        rafter.position.set(cx + sx * (w / 4 + 0.2), H + roofRise / 2 - 0.13, cz + z);
+        rafter.rotation.z = sx < 0 ? slopeAngle : -slopeAngle;
+        rafter.castShadow = true;
+        this.statics.add(rafter);
+      }
+    }
+    const ridge = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, d + 1.1, 8), wood);
+    ridge.rotation.x = Math.PI / 2;
+    ridge.position.set(cx, H + roofRise, cz);
+    ridge.castShadow = true;
+    this.statics.add(ridge);
+
+    // Framed windows with sills and shutters make the openings read as built objects.
+    const pane = new THREE.MeshStandardMaterial({ color: 0x10171b, roughness: 0.2, metalness: 0.12 });
+    for (const dz of [-side / 2 - 0.65, side / 2 + 0.65]) {
+      const wz = cz + dz;
+      this.box(0.05, 0.92, 0.84, pane, front + face * 0.17, 1.62, wz);
+      for (const zOffset of [-0.47, 0.47]) this.box(0.1, 1.04, 0.1, wood, front + face * 0.2, 1.62, wz + zOffset);
+      for (const y of [1.1, 2.14]) this.box(0.1, 0.1, 1.02, wood, front + face * 0.2, y, wz);
+      this.box(0.11, 0.08, 1.08, wood, front + face * 0.24, 1.04, wz);
+      this.box(0.08, 0.84, 0.07, wood, front + face * 0.24, 1.62, wz);
+      for (const s of [-1, 1]) {
+        const shutter = this.box(0.1, 0.82, 0.18, wood, front + face * 0.14, 1.62, wz + s * 0.61);
+        shutter.rotation.y = face * s * 0.08;
+      }
+    }
+
+    // Door jambs and a weathered lintel remain separate from the moving leaf.
+    for (const zSide of [-1, 1]) {
+      this.box(0.12, 2.32, 0.13, wood, front + face * 0.1, 1.16, cz + zSide * (door / 2 + 0.04));
+    }
+    this.box(0.14, 0.14, door + 0.24, wood, front + face * 0.1, 2.34, cz);
+
+    const hinge = new THREE.Group();
+    hinge.position.set(front, 0, cz - door / 2);
+    this.scene.add(hinge);
+    this.box(0.1, 2.26, door - 0.04, wood, 0, 1.15, door / 2, { parent: hinge });
+    const collider = this.collide(front, cz, T, door);
+    collider.door = true;
+    this.box(0.06, 0.06, 0.16, this.m.bark, 0.08 * face, 1.1, door - 0.2, { parent: hinge });
+    const entry = new Door({ hinge, collider, swing: -face * 1.7, open });
+    this.doors.push(entry);
+    return { door: entry, shelter: { minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2, door: entry, doorway: { x: front, z: cz } } };
+  }
+
+  table(x, z) {
+    const { wood } = this.m;
+    this.box(1.4, 0.08, 0.8, wood, x, 0.82, z);
+    for (const [dx, dz] of [[-0.6, -0.3], [0.6, -0.3], [-0.6, 0.3], [0.6, 0.3]]) {
+      this.box(0.08, 0.8, 0.08, wood, x + dx, 0.4, z + dz);
+    }
+    this.collide(x, z, 1.4, 0.8);
+  }
+
+  /** Records where a tree stands; Trees.js draws them all together. */
+  tree(x, z, scale = 1) {
+    this.trees.push({ x, z, scale });
+    this.collide(x, z, 0.5 * scale, 0.5 * scale);
+  }
+
+  /** Distant landmark: the chapel and its bell tower. */
+  chapel(x, z) {
+    const { stone, roof, wood } = this.m;
+    // Build the chapel as a shell, not solid blocks: the aligned entrance can
+    // become genuinely walkable when the next chapter opens it.
+    this.box(0.55, 7, 14, stone, x - 4.72, 3.5, z, { solid: true });
+    this.box(0.55, 7, 14, stone, x + 4.72, 3.5, z, { solid: true });
+    this.box(9.0, 7, 0.55, stone, x, 3.5, z - 6.72, { solid: true });
+    this.box(3.4, 7, 0.55, stone, x - 3.3, 3.5, z + 6.72, { solid: true });
+    this.box(3.4, 7, 0.55, stone, x + 3.3, 3.5, z + 6.72, { solid: true });
+    // Upper front lintel closes the wall above the doorway; it is not a floor-level collider.
+    this.box(3.2, 2.6, 0.55, stone, x, 5.7, z + 6.72);
+    this.box(9.0, 0.16, 13.5, stone, x, 0.08, z);
+
+    // Bell tower side walls and split front piers leave a real doorway aperture.
+    this.box(0.6, 14, 4.5, stone, x - 1.95, 7, z + 8, { solid: true });
+    this.box(0.6, 14, 4.5, stone, x + 1.95, 7, z + 8, { solid: true });
+    this.box(0.7, 14, 0.45, stone, x - 1.9, 7, z + 10.15, { solid: true });
+    this.box(0.7, 14, 0.45, stone, x + 1.9, 7, z + 10.15, { solid: true });
+    this.box(3.1, 9.6, 0.45, stone, x, 9.2, z + 10.15);
+
+    // Deep buttresses, visible masonry joints and a proper pitched roof.
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        this.box(0.9, 5.4, 1.1, stone, x + sx * 4.65, 2.7, z + sz * 5.9);
+      }
+      for (const pz of [-4.2, 0, 4.2]) {
+        this.box(0.55, 4.5, 0.8, stone, x + sx * 5.05, 2.25, z + pz);
+      }
+    }
+
+    const rise = 3.0;
+    const angle = Math.atan2(rise, 5.25);
+    const span = Math.hypot(5.25, rise);
+    for (const sx of [-1, 1]) {
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(span + 0.2, 0.24, 15), roof);
+      panel.position.set(x + sx * 2.62, 7 + rise / 2, z);
+      panel.rotation.z = sx < 0 ? angle : -angle;
+      panel.castShadow = panel.receiveShadow = true;
+      this.statics.add(panel);
+    }
+    const ridge = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 15.2, 10), wood);
+    ridge.rotation.x = Math.PI / 2;
+    ridge.position.set(x, 10.02, z);
+    ridge.castShadow = true;
+    this.statics.add(ridge);
+
+    // Recessed entrance, worn stone steps and heavy double doors.
+    const portal = new THREE.MeshStandardMaterial({ color: 0x111417, roughness: 0.92 });
+    this.box(3.1, 4.4, 0.22, portal, x, 2.2, z + 10.34);
+    this.box(1.35, 3.65, 0.18, wood, x - 0.68, 1.84, z + 10.43);
+    this.box(1.35, 3.65, 0.18, wood, x + 0.68, 1.84, z + 10.43);
+    for (const sx of [-1, 1]) {
+      this.box(0.35, 4.8, 0.5, stone, x + sx * 1.82, 2.4, z + 10.32);
+      this.box(0.18, 0.18, 0.24, wood, x + sx * 0.42, 2.0, z + 10.55);
+    }
+    for (let i = 0; i < 3; i++) {
+      this.box(4.4 - i * 0.35, 0.22, 1.15 - i * 0.22, stone,
+        x, 0.12 + i * 0.2, z + 10.9 + i * 0.52);
+    }
+
+    // Tall, narrow stained-glass windows set into the side walls.
+    const glass = new THREE.MeshStandardMaterial({
+      color: 0x263d45,
+      emissive: 0x101a20,
+      roughness: 0.28,
+      metalness: 0.1,
+    });
+    for (const sx of [-1, 1]) {
+      for (const pz of [-4.3, 0, 4.3]) {
+        const win = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 2.6), glass);
+        win.position.set(x + sx * 5.08, 3.8, z + pz);
+        win.rotation.y = sx * Math.PI / 2;
+        this.scene.add(win);
+        this.box(0.12, 2.85, 0.12, stone, x + sx * 5.13, 3.8, z + pz - 0.52);
+        this.box(0.12, 2.85, 0.12, stone, x + sx * 5.13, 3.8, z + pz + 0.52);
+      }
+    }
+
+    const spire = new THREE.Mesh(new THREE.ConeGeometry(3.6, 7, 4), roof);
+    spire.position.set(x, 17.5, z + 8);
+    spire.rotation.y = Math.PI / 4;
+    spire.castShadow = true;
+    this.statics.add(spire);
+
+    const window_ = new THREE.Mesh(
+      new THREE.CircleGeometry(0.8, 24),
+      new THREE.MeshBasicMaterial({ color: 0x8a2a14 }),
+    );
+    window_.position.set(x, 11, z + 10.27);
+    this.scene.add(window_);
+
+    // A dark opening and a small suspended bell shape establish the landmark.
+    const opening = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.15, 1.7),
+      new THREE.MeshBasicMaterial({ color: 0x080b0e }),
+    );
+    opening.position.set(x, 14.0, z + 10.29);
+    this.scene.add(opening);
+    const bell = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.32, 0.52, 0.72, 16, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0x4b4332, metalness: 0.7, roughness: 0.48 }),
+    );
+    bell.position.set(x, 13.8, z + 10.5);
+    bell.castShadow = true;
+    this.scene.add(bell);
+  }
+}

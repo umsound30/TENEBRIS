@@ -1,0 +1,16 @@
+TENEBRIS v3.6 — Environmental Audio & Immersion
+
+Passed:
+- `npm test`: 15 tests passed, 0 failed.
+- `node --check` across all JavaScript source and test files.
+- Relative JavaScript import audit.
+- ZIP integrity verification (performed after packaging).
+
+Not verified:
+- `npm run build`: Vite is not installed in this execution environment (`sh: vite: not found`).
+- Live browser playback, spatial output, device audio latency and in-game visual/audio balance.
+
+Notes:
+- No external audio downloads are required. Wind, rain, room tone, surface footsteps, drips, timber creaks and the bell are synthesized with Web Audio.
+- Environmental ambience is paused in the menu, pause screen, journal, death and chapter-complete states; it fades back in on resume.
+- Rain masking, shelter mix and stereo spatial helper are tested as deterministic pure functions. Actual acoustic behaviour requires listening in a browser.

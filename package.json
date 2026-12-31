@@ -1,0 +1,22 @@
+{
+  "name": "tenebris",
+  "version": "3.6.0",
+  "description": "TENEBRIS - psychological survival horror adventure",
+  "scripts": {
+    "dev": "vite --open",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource/cinzel": "^6.0.1",
+    "@fontsource/cormorant-garamond": "^6.0.2",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  },
+  "type": "module",
+  "private": true
+}
