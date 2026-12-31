@@ -20,8 +20,8 @@ export class Props {
     return this.seed / 0x100000000;
   }
 
-  box(w, h, d, mat, x, y, z, ry = 0) {
-    const mesh = this.env.box(w, h, d, mat, x, y, z);
+  box(w, h, d, mat, x, y, z, ry = 0, options = {}) {
+    const mesh = this.env.box(w, h, d, mat, x, y, z, options);
     mesh.rotation.y = ry;
     return mesh;
   }
@@ -41,9 +41,15 @@ export class Props {
 
   crate(x, z, s = 0.7, y = 0) {
     const ry = this.random() * 0.5;
-    this.box(s, s, s, this.env.m.wood, x, y + s / 2, z, ry);
-    for (const h of [0.08, s - 0.08]) this.box(s + 0.04, 0.07, s + 0.04, this.env.m.bark, x, y + h, z, ry);
-    if (!y) this.env.collide(x, z, s, s);
+    const object = new THREE.Group();
+    object.position.set(x, y, z);
+    object.rotation.y = ry;
+    this.env.dynamic.add(object);
+    this.box(s, s, s, this.env.m.wood, 0, s / 2, 0, 0, { parent: object });
+    for (const h of [0.08, s - 0.08]) {
+      this.box(s + 0.04, 0.07, s + 0.04, this.env.m.bark, 0, h, 0, 0, { parent: object });
+    }
+    this.env.dynamicBodies.push({ object, halfExtents: { x: s / 2, y: s / 2, z: s / 2 }, position: { x, y: y + s / 2, z }, rotationY: ry });
   }
 
   barrel(x, z) {
