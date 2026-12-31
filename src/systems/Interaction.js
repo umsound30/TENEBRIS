@@ -10,7 +10,12 @@ export class Interaction {
   }
 
   update() {
-    const { view, hud } = this.game;
+    const { view, hud, player } = this.game;
+    if (player.hiding) {
+      this.target = { prompt: () => 'Leave hiding place', action: () => player.exitHide() };
+      hud.prompt(this.target.prompt());
+      return;
+    }
     view.camera.updateMatrixWorld();
     this.ray.setFromCamera(this.center, view.camera);
 
