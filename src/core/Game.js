@@ -51,6 +51,7 @@ export class Game {
     this.story = new StoryManager(this);
     this.level = new Arrival(this);
     this.physics.addLevelColliders(this.level.colliders);
+    this.physics.addDynamicBodies(this.level.env.dynamicBodies);
     this.player.attachPhysics();
     this.settings.apply();
     this.view.renderer.compile(this.view.scene, this.view.camera);
