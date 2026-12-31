@@ -80,7 +80,10 @@ export class Player {
     this.hidePosition = position;
     this.x = position.x;
     this.z = position.z;
-    this.yaw = position.yaw ?? Math.PI;
+    if (this.physicsCharacter) {
+      this.physicsCharacter.body.setTranslation({ x: this.x, y: 0.9, z: this.z }, true);
+    }
+    this.yaw = position.yaw ?? 0;
     this.pitch = 0;
     this.crouched = true;
     this.height = 0;
@@ -96,6 +99,9 @@ export class Player {
     if (!this.hiding) return;
     this.hiding = false;
     this.hidePosition = null;
+    if (this.physicsCharacter) {
+      this.physicsCharacter.body.setTranslation({ x: this.x, y: 0.9, z: this.z }, true);
+    }
     this.crouched = false;
     this.eye = CROUCH_EYE;
     this.game.hud.toast('You leave the hiding place.');
