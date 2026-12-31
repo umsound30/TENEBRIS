@@ -74,7 +74,37 @@ function limb(parts, tips, start, dir, length, radius, depth) {
 
 // A few unique trees, instanced many times at different sizes and angles.
 export class Trees {
-  constructor(scene, spots, bark, uniforms) {
+  buildBlenderTrees(scene, spots, treeAsset) {
+    const root = treeAsset.scene;
+    root.updateMatrixWorld(true);
+    const dummy = new THREE.Object3D();
+    const instance = new THREE.Matrix4();
+    const world = new THREE.Matrix4();
+    root.traverse((source) => {
+      if (!source.isMesh || !source.geometry || !source.material) return;
+      const mesh = new THREE.InstancedMesh(source.geometry, source.material, spots.length);
+      mesh.name = 'TENEBRIS_Blender_Forest_Instance';
+      spots.forEach(({ x, z, scale }, index) => {
+        dummy.position.set(x, -0.05, z);
+        dummy.rotation.set(0, index * 2.4, 0);
+        dummy.scale.setScalar(scale);
+        dummy.updateMatrix();
+        world.multiplyMatrices(dummy.matrix, source.matrixWorld);
+        mesh.setMatrixAt(index, world);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.castShadow = spots.some((spot) => Math.abs(spot.x) < 18);
+      mesh.receiveShadow = true;
+      mesh.raycast = () => {};
+      scene.add(mesh);
+    });
+  }
+
+  constructor(scene, spots, bark, uniforms, treeAsset = null) {
+    if (treeAsset?.scene) {
+      this.buildBlenderTrees(scene, spots, treeAsset);
+      return;
+    }
     const broadLeaves = foliageMaterial(104, uniforms, { needles: false, sway: 0.045 });
     const needles = foliageMaterial(88, uniforms, { needles: true, sway: 0.025 });
     const variants = [0, 1, 2, 3].map((n) => {
