@@ -36,7 +36,17 @@ export class SceneManager {
         o.shadow.map?.dispose();
         o.shadow.map = null;
       }
-      if (o.material) o.material.needsUpdate = true;
+      const materials = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+      for (const material of materials) {
+        for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap']) {
+          const texture = material[key];
+          if (texture?.isTexture) {
+            texture.anisotropy = this.quality.anisotropy;
+            texture.needsUpdate = true;
+          }
+        }
+        material.needsUpdate = true;
+      }
     });
     this.resize();
   }
