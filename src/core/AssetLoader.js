@@ -61,26 +61,22 @@ export class AssetLoader {
     this.materials.iron = new THREE.MeshStandardMaterial({ color: 0x292b2d, metalness: 0.72, roughness: 0.68 });
     this.materials.glass = new THREE.MeshStandardMaterial({ color: 0x172229, metalness: 0.22, roughness: 0.22 });
 
-    // The rigged GLB is local and self-contained. If a browser cannot decode it,
-    // the Watcher falls back to the procedural character instead of blocking play.
-    onProgress(0.91, 'Awakening the Watcher');
-    try {
-      const gltfLoader = new GLTFLoader();
-      this.models.watcher = await gltfLoader.loadAsync(`${import.meta.env.BASE_URL}assets/models/watcher.glb`);
-    } catch (error) {
-      console.warn('TENEBRIS: rigged Watcher model unavailable; using procedural fallback.', error);
-      this.models.watcher = null;
-    }
-
-    // Optional Blender-authored interior radio. The in-code model remains the
-    // fallback so the level still loads when the GLB has not been exported yet.
-    try {
-      const gltfLoader = new GLTFLoader();
-      this.models.radio = await gltfLoader.loadAsync(`${import.meta.env.BASE_URL}assets/models/radio.glb`);
-    } catch (error) {
-      console.info('TENEBRIS: Blender radio asset unavailable; using detailed procedural radio.');
-      this.models.radio = null;
-    }
+    // Blender-authored GLB models are loaded locally. Missing exports are
+    // non-fatal: each system retains its procedural fallback until the asset
+    // pack has been generated with blender/build_tenebris_assets.py.
+    onProgress(0.9, 'Loading Blender-authored world assets');
+    const modelLoader = new GLTFLoader();
+    const modelNames = ['watcher', 'house', 'tree', 'table', 'chair', 'bed', 'wardrobe', 'chest', 'shelf', 'radio'];
+    await Promise.all(modelNames.map(async (name) => {
+      try {
+        this.models[name] = await modelLoader.loadAsync(
+          `${import.meta.env.BASE_URL}assets/models/${name}.glb`,
+        );
+      } catch (error) {
+        this.models[name] = null;
+        console.info(`TENEBRIS: Blender asset ${name}.glb unavailable; using the built-in fallback.`);
+      }
+    }));
 
     onProgress(0.96, 'Preparing the last details');
     await document.fonts.ready;
