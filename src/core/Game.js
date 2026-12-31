@@ -10,6 +10,7 @@ import { Interaction } from '../systems/Interaction.js';
 import { Inventory } from '../systems/Inventory.js';
 import { Journal } from '../systems/Journal.js';
 import { AudioManager } from '../systems/AudioManager.js';
+import { NoiseDecoy } from '../systems/NoiseDecoy.js';
 import { StoryManager } from '../story/StoryManager.js';
 import { Dialogue } from '../story/Dialogue.js';
 import { Arrival } from '../levels/Arrival.js';
@@ -33,6 +34,7 @@ export class Game {
     this.view = new SceneManager(this.canvas);
     this.assets = new AssetLoader();
     this.audio = new AudioManager();
+    this.decoy = new NoiseDecoy(this);
     this.menu = new MainMenu(this);
 
     const progress = this.menu.showLoading();
@@ -80,6 +82,7 @@ export class Game {
 
     if (this.state === 'playing') {
       this.player.update(dt);
+      this.decoy.update(dt);
       this.interaction.update();
       this.story.update(dt);
       this.level.watcher.update(dt);
@@ -131,6 +134,7 @@ export class Game {
     this.menu.hide();
     this.dialogue.clear();
     this.level.reset();
+    this.decoy.reset();
     this.inventory.load(data?.inventory);
     this.journal.load(data?.journal);
     this.player.spawn(data?.player ?? this.level.spawn);
@@ -157,12 +161,12 @@ export class Game {
   }
 
   /** Something made a sound at (x, z) that carries `radius` metres. */
-  noise(x, z, radius) {
+  noise(x, z, radius, event = { kind: 'world', confidence: 0.55 }) {
     if (this.state !== 'playing') return;
     const weatherMask = this.level.weather?.soundTransmissionAt(x, z) ?? 1;
     const effectiveRadius = radius * weatherMask;
     this.player.noiseLevel = Math.max(this.player.noiseLevel, Math.min(1, effectiveRadius / 22));
-    this.level.watcher.hear(x, z, effectiveRadius);
+    this.level.watcher.hear(x, z, effectiveRadius, event);
   }
 
   die() {
