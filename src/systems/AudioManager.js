@@ -49,6 +49,8 @@ export class AudioManager {
     this.layers.room.amp.connect(this.reverb);
     this.nextRoomEvent = 13 + Math.random() * 9;
     this.nextOutdoorEvent = 18 + Math.random() * 16;
+    this.nextWindEvent = 9 + Math.random() * 13;
+    this.nextWoodEvent = 24 + Math.random() * 22;
     this.ctx.resume?.();
   }
 
@@ -231,6 +233,33 @@ export class AudioManager {
   distantCreak(level = 0.12, pan = 0) {
     this.tone(155, 0.045 * level, 1.8, 'triangle', 92, pan);
     this.burst('bandpass', 680, 0.06 * level, 0.7, pan);
+  }
+
+  /** A soft, distant gust with a slowly shifting pitch; ambience only. */
+  windHowl(level = 0.12, pan = 0) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const amp = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(118, t);
+    osc.frequency.linearRampToValueAtTime(76, t + 2.8);
+    filter.type = 'bandpass';
+    filter.frequency.value = 430;
+    filter.Q.value = 0.55;
+    amp.gain.setValueAtTime(0.001, t);
+    amp.gain.linearRampToValueAtTime(0.028 * level, t + 0.9);
+    amp.gain.exponentialRampToValueAtTime(0.001, t + 3.2);
+    this.out(osc.connect(filter).connect(amp), pan, 0.28);
+    osc.start(t);
+    osc.stop(t + 3.25);
+  }
+
+  /** Sparse timber movement, kept quiet so it reads as environmental detail. */
+  woodKnock(level = 0.12, pan = 0) {
+    this.tone(104, 0.045 * level, 0.16, 'triangle', 68, pan);
+    this.burst('bandpass', 760, 0.055 * level, 0.09, pan);
   }
 
   /** Call once per frame while the level is active. Ambient events never alert the AI. */
