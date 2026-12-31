@@ -52,8 +52,8 @@ export function foliageMaterial(hue, uniforms, { needles = false, sway = 0.04 } 
        vec2 rootXZ = instanceMatrix[3].xz;
        float phase = dot(mvPosition.xyz, vec3(2.1, 1.7, 2.6));
        float gust = clamp(uWind, 0.55, 1.55);\n       float amount = ${sway.toFixed(3)} * gust * clamp(position.y, 0.0, 2.0);
-       mvPosition.x += (sin(uTime * 1.4 + rootXZ.x) + sin(uTime * 4.3 + phase) * 0.3) * amount * gust;
-       mvPosition.z += cos(uTime * 1.1 + rootXZ.y) * amount * gust;
+       mvPosition.x += (sin(uTime * 1.4 + rootXZ.x) + sin(uTime * 4.3 + phase) * 0.3) * amount;
+       mvPosition.z += cos(uTime * 1.1 + rootXZ.y) * amount;
        for (int i = 0; i < 2; i++) {
          float near = uPush[i].z * (1.0 - smoothstep(0.4, 1.2, distance(rootXZ, uPush[i].xy)));
          mvPosition.xz += vec2(sin(uTime * 19.0 + phase), cos(uTime * 17.0 + phase)) * near * 0.07;
