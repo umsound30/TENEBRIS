@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { applyWetSurface } from '../materials/WetSurface.js';
 
 /**
  * Loads the game's authored, tileable PBR materials. The texture files are
@@ -51,6 +52,8 @@ export class AssetLoader {
         metalness: 0,
       });
       material.normalScale.set(def.normal, def.normal);
+      if (def.key === 'ground') applyWetSurface(material, 0.62);
+      if (def.key === 'stone') applyWetSurface(material, 0.16);
       this.materials[def.key] = material;
     }
 
