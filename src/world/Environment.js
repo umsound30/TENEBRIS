@@ -9,9 +9,10 @@ const T = 0.3; // wall thickness
 
 // Reusable builders. Every solid piece can register a 2D collider.
 export class Environment {
-  constructor(scene, materials) {
+  constructor(scene, materials, models = {}) {
     this.scene = scene;
     this.m = materials;
+    this.models = models;
     this.colliders = [];
     this.doors = [];
     this.trees = [];
@@ -210,6 +211,8 @@ export class Environment {
    * -1 for the -x side. Returns the hinged door and its collider.
    */
   house(cx, cz, face, { w = 6, d = 7, open = false } = {}) {
+    const staticStart = this.statics.children.length;
+    const detailStart = this.architectureDetails.children.length;
     const { stone, wood, roof, plaster } = this.m;
     const door = 1.3;
     const front = cx + (face * w) / 2;
@@ -331,6 +334,25 @@ export class Environment {
       this.box(0.12, 2.32, 0.13, wood, front + face * 0.1, 1.16, cz + zSide * (door / 2 + 0.04));
     }
     this.box(0.14, 0.14, door + 0.24, wood, front + face * 0.1, 2.34, cz);
+
+    // Swap the complete procedural house shell for the Blender GLB while
+    // keeping the exact collider layout and the separately animated door leaf.
+    if (this.models.house?.scene) {
+      for (const object of this.statics.children.slice(staticStart)) this.statics.remove(object);
+      for (const object of this.architectureDetails.children.slice(detailStart)) this.architectureDetails.remove(object);
+      const model = this.models.house.scene.clone(true);
+      model.name = 'TENEBRIS_Blender_House';
+      model.position.set(cx, 0, cz);
+      model.rotation.y = face < 0 ? Math.PI : 0;
+      model.traverse((object) => {
+        if (object.isMesh) {
+          object.castShadow = true;
+          object.receiveShadow = true;
+          object.raycast = () => {};
+        }
+      });
+      this.architectureDetails.add(model);
+    }
 
     const hinge = new THREE.Group();
     hinge.position.set(front, 0, cz - door / 2);
@@ -524,6 +546,21 @@ export class Environment {
   }
 
   table(x, z) {
+    if (this.models.table?.scene) {
+      const model = this.models.table.scene.clone(true);
+      model.name = 'TENEBRIS_Blender_Table';
+      model.position.set(x, 0, z);
+      model.traverse((object) => {
+        if (object.isMesh) {
+          object.castShadow = true;
+          object.receiveShadow = true;
+          object.raycast = () => {};
+        }
+      });
+      this.architectureDetails.add(model);
+      this.collide(x, z, 1.46, 0.86);
+      return;
+    }
     const { wood, bark, iron } = this.m;
     // Thick, slightly softened tabletop with individual board seams and a
     // darker perimeter edge instead of one plain floating rectangular slab.
