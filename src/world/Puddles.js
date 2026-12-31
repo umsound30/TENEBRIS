@@ -5,8 +5,9 @@ import puddleFragmentShader from '../shaders/puddles.frag.glsl?raw';
 
 /** Low-cost, merged puddle geometry for the exposed village road. */
 export class Puddles {
-  constructor(scene, count = 62) {
+  constructor(scene, camera, count = 62) {
     this.scene = scene;
+    this.camera = camera;
     this.seed = 0x71e4b;
     this.time = 0;
 
@@ -33,7 +34,8 @@ export class Puddles {
     this.material = new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
-        uOpacity: { value: 0.72 },
+        uOpacity: { value: 0.78 },
+        uCameraPosition: { value: camera.position.clone() },
       },
       vertexShader: puddleVertexShader,
       fragmentShader: puddleFragmentShader,
@@ -74,6 +76,7 @@ export class Puddles {
 
   update(time) {
     this.material.uniforms.uTime.value = time;
+    this.material.uniforms.uCameraPosition.value.copy(this.camera.position);
   }
 
   dispose() {
