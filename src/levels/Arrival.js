@@ -42,7 +42,7 @@ export class Arrival {
     ];
     const houses = houseSpecs.map(({ x, z, face, open }) => env.house(x, z, face, { open: !!open }));
     this.doors = env.doors;
-    this.weather.shelters = houses.map((h) => h.shelter);
+    this.weather.setShelters(houses.map((h) => h.shelter));
 
     // Furniture and story objects.
     env.table(-9.8, 9);
