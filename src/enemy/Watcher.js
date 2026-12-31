@@ -563,7 +563,7 @@ export class Watcher {
 
     const proximity = clamp(1 - (distance - 1.8) / 10, 0, 1);
     const stateWeight = this.state === 'hunt' ? 1 : this.state === 'investigate' ? 0.38 : this.state === 'search' ? 0.28 : 0.08;
-    this.threat = proximity * stateWeight;
+    this.threat = Math.max(proximity * stateWeight, this.sight * 0.65);
     if (!player.hiding && !this.mixer && distance < CATCH && this.grace <= 0) this.game.die();
   }
 
