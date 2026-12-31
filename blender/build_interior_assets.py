@@ -178,6 +178,11 @@ spline.bezier_points[1].co = (-0.36, -0.2, 0.08)
 spline.bezier_points[0].handle_right_type = "AUTO"
 spline.bezier_points[1].handle_left_type = "AUTO"
 cord.data.materials.append(black)
+# glTF does not preserve Blender curve objects; convert the cord to a mesh first.
+bpy.ops.object.select_all(action="DESELECT")
+cord.select_set(True)
+bpy.context.view_layer.objects.active = cord
+bpy.ops.object.convert(target="MESH")
 
 # Export only the authored radio. The origin sits at the cabinet base.
 bpy.ops.object.select_all(action="SELECT")
