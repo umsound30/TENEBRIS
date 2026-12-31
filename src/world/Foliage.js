@@ -22,36 +22,48 @@ function leafTexture(hue, needles = false) {
     g.quadraticCurveTo(0, wide, -len, 0);
     g.fill();
     if (!needles) {
-      g.strokeStyle = `hsl(${hue}, 30%, ${light + 14}%)`;
+      // Fine midrib and secondary veins catch small highlights at close range.
+      g.strokeStyle = `hsla(${hue + 8}, 34%, ${light + 17}%, 0.72)`;
       g.lineWidth = 1;
       g.beginPath();
-      g.moveTo(-len, 0);
-      g.lineTo(len * 0.8, 0);
+      g.moveTo(-len * 0.88, 0);
+      g.lineTo(len * 0.88, 0);
+      g.moveTo(-len * 0.12, 0);
+      g.lineTo(len * 0.18, -wide * 0.58);
+      g.moveTo(len * 0.08, 0);
+      g.lineTo(len * 0.36, wide * 0.52);
       g.stroke();
     }
     g.restore();
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
   return tex;
 }
 
 /** Wind sway, plus shaking around the two places passed in `uniforms.uPush`. */
 export function foliageMaterial(hue, uniforms, { needles = false, sway = 0.04 } = {}) {
-  const mat = new THREE.MeshLambertMaterial({
+  const mat = new THREE.MeshStandardMaterial({
     map: leafTexture(hue, needles),
+    color: 0xd7dfc4,
+    roughness: needles ? 0.88 : 0.94,
+    metalness: 0,
     alphaTest: 0.45,
     side: THREE.DoubleSide,
   });
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = `uniform float uTime;\nuniform float uWind;\nuniform vec3 uPush[2];\n${shader.vertexShader}`.replace(
+    shader.vertexShader = `uniform float uTime;\\nuniform float uWind;\\nuniform vec3 uPush[2];\\n${shader.vertexShader}`.replace(
       '#include <project_vertex>',
       `vec4 mvPosition = instanceMatrix * vec4(transformed, 1.0);
        vec2 rootXZ = instanceMatrix[3].xz;
        float phase = dot(mvPosition.xyz, vec3(2.1, 1.7, 2.6));
-       float gust = clamp(uWind, 0.55, 1.55);\n       float amount = ${sway.toFixed(3)} * gust * clamp(position.y, 0.0, 2.0);
+       float gust = clamp(uWind, 0.55, 1.55);
+       float amount = ${sway.toFixed(3)} * gust * clamp(position.y, 0.0, 2.0);
        mvPosition.x += (sin(uTime * 1.4 + rootXZ.x) + sin(uTime * 4.3 + phase) * 0.3) * amount;
        mvPosition.z += cos(uTime * 1.1 + rootXZ.y) * amount;
        for (int i = 0; i < 2; i++) {
@@ -61,13 +73,13 @@ export function foliageMaterial(hue, uniforms, { needles = false, sway = 0.04 } 
        mvPosition = modelViewMatrix * mvPosition;
        gl_Position = projectionMatrix * mvPosition;`,
     );
-    // Both faces of a leaf card are lit the same way.
+    // Both faces of a leaf card are lit consistently by the physically based shader.
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <normal_fragment_begin>',
-      '#include <normal_fragment_begin>\n normal *= faceDirection;',
+      '#include <normal_fragment_begin>\\n normal *= faceDirection;',
     );
   };
-  mat.customProgramCacheKey = () => `foliage-${sway}`;
+  mat.customProgramCacheKey = () => `foliage-pbr-${sway}`;
   return mat;
 }
 
