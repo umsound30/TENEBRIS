@@ -290,7 +290,7 @@ export class Watcher {
     return PATROL.filter(([, z]) => this.game.level.gateOpen || z > -18);
   }
 
-  hear(x, z, radius) {
+  hear(x, z, radius, event = { kind: 'world', confidence: 0.55 }) {
     if (!this.active || this.grace > 0) return;
     const d = Math.hypot(x - this.x, z - this.z);
     const transmission = this.nav.soundTransmission({ x: this.x, z: this.z }, { x, z });
@@ -298,17 +298,18 @@ export class Watcher {
     if (d > effectiveRadius) return;
 
     const strength = clamp(1 - d / Math.max(0.01, effectiveRadius), 0, 1);
-    const repeated = this.lastHeard && this.game.elapsed - this.lastHeard.at < 5
+    const repeated = this.lastHeard && this.game.elapsed - this.lastHeard.at < 7
       && Math.hypot(x - this.lastHeard.x, z - this.lastHeard.z) < 8;
-    const confidence = clamp(strength * 0.68 + transmission * 0.2 + (repeated ? 0.18 : 0), 0, 1);
-    const loud = radius >= 18 && transmission > 0.55 && strength > 0.18;
+    const confidence = clamp(strength * 0.58 + transmission * 0.18 + (event.confidence ?? 0.55) * 0.24 + (repeated ? 0.12 : 0), 0, 1);
+    const decoy = event.kind === 'decoy';
+    const loud = !decoy && radius >= 18 && transmission > 0.55 && strength > 0.18;
 
     this.alert = clamp(this.alert + (loud ? 0.65 : 0.16 + strength * 0.36) + (repeated ? 0.16 : 0), 0, 1.5);
-    this.lastHeard = { x, z, at: this.game.elapsed, confidence };
+    this.lastHeard = { x, z, at: this.game.elapsed, confidence, kind: event.kind ?? 'world' };
     this.searchCenter = { x, z };
     this.searchCount = 0;
 
-    if (loud || this.alert >= 1.05 || (this.state === 'hunt' && this.huntTimer > 0)) {
+    if (!decoy && (loud || this.alert >= 1.05 || (this.state === 'hunt' && this.huntTimer > 0))) {
       if (this.state !== 'hunt') this.roar();
       this.state = 'hunt';
       this.huntTimer = Math.max(this.huntTimer, loud ? 7 : 4.5);
