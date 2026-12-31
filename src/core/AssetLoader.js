@@ -72,6 +72,16 @@ export class AssetLoader {
       this.models.watcher = null;
     }
 
+    // Optional Blender-authored interior radio. The in-code model remains the
+    // fallback so the level still loads when the GLB has not been exported yet.
+    try {
+      const gltfLoader = new GLTFLoader();
+      this.models.radio = await gltfLoader.loadAsync(`${import.meta.env.BASE_URL}assets/models/radio.glb`);
+    } catch (error) {
+      console.info('TENEBRIS: Blender radio asset unavailable; using detailed procedural radio.');
+      this.models.radio = null;
+    }
+
     onProgress(0.96, 'Preparing the last details');
     await document.fonts.ready;
     onProgress(1, 'The village is waiting');
