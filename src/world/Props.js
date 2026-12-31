@@ -473,7 +473,12 @@ export class Props {
   }
 
   rock(x, z, s = 0.5) {
-    const rock = this.shape(new THREE.DodecahedronGeometry(s, 0), this.env.m.stone, x, s * 0.35, z, this.random(), this.random() * 6);
+    const rotation = this.random() * 6;
+    if (this.authoredModel('rock', this.env.statics, x, 0, z, rotation, s / 0.72)) {
+      if (s > 0.45) this.env.collide(x, z, s * 1.4, s * 1.4);
+      return;
+    }
+    const rock = this.shape(new THREE.DodecahedronGeometry(s, 0), this.env.m.stone, x, s * 0.35, z, this.random(), rotation);
     rock.scale.y = 0.65;
     if (s > 0.45) this.env.collide(x, z, s * 1.4, s * 1.4);
   }
