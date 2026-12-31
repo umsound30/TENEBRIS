@@ -62,7 +62,15 @@ export class Game {
 
     this.clock = new THREE.Timer();
     this.clock.connect(document);
-    this.view.renderer.setAnimationLoop((t) => this.tick(t));
+    this.view.renderer.setAnimationLoop((t) => {
+      try {
+        this.tick(t);
+      } catch (error) {
+        console.error('TENEBRIS runtime error:', error);
+        this.view.renderer.setAnimationLoop(null);
+        this.showRuntimeError(error);
+      }
+    });
   }
 
   tick(t) {
@@ -86,6 +94,27 @@ export class Game {
     this.flashlight.update(dt);
     this.physics.step(dt);
     this.view.render();
+  }
+
+
+  showRuntimeError(error) {
+    const panel = document.createElement('section');
+    panel.className = 'screen solid startup-error';
+
+    const heading = document.createElement('h2');
+    heading.textContent = 'TENEBRIS runtime error';
+
+    const description = document.createElement('p');
+    description.textContent = 'The game started, but an error stopped its update loop. Share the diagnostic below so the issue can be fixed.';
+
+    const diagnostic = document.createElement('pre');
+    diagnostic.className = 'startup-error-details';
+    diagnostic.textContent = error instanceof Error
+      ? (error.stack || error.message)
+      : String(error);
+
+    panel.append(heading, description, diagnostic);
+    this.ui.replaceChildren(panel);
   }
 
   menuCamera() {
