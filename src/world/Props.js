@@ -13,6 +13,7 @@ export class Props {
     this.rug = std(0x4a1d18, 1);
     this.stave = std(0x3d3024, 0.98);
     this.seed = 0x51a7e;
+    this.hideSpots = [];
   }
 
   random() {
@@ -199,6 +200,19 @@ export class Props {
       }
     }
     this.env.collide(x, z, 1.1, 0.55);
+
+    // A low-profile interaction volume in front of the wardrobe.
+    const hideSpot = new THREE.Mesh(
+      new THREE.BoxGeometry(0.88, 1.75, 0.12),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.001, depthWrite: false }),
+    );
+    hideSpot.name = 'Wardrobe_Hide_Interaction';
+    hideSpot.position.set(x, 1.0, z + 0.37);
+    hideSpot.userData.hidePosition = { x, z: z + 0.92, yaw: Math.PI };
+    hideSpot.raycast = THREE.Mesh.prototype.raycast;
+    this.env.statics.add(hideSpot);
+    this.hideSpots.push(hideSpot);
+    return hideSpot;
   }
 
   chest(x, z) {
