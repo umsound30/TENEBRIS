@@ -11,6 +11,7 @@ export class Props {
     this.hay = std(0x7d6a32, 1);
     this.glass = std(0x2e4a3c, 0.2, 0.3);
     this.rug = std(0x4a1d18, 1);
+    this.stave = std(0x3d3024, 0.98);
     this.seed = 0x51a7e;
   }
 
@@ -70,12 +71,29 @@ export class Props {
 
   barrel(x, z) {
     const object = this.dynamicObject(x, 0, z, { x: 0.32, y: 0.48, z: 0.32 }, 0, 'cylinder', 0.31);
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.95, 16), this.env.m.wood);
+    const barrel = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.3, 0.3, 0.95, 32, 3),
+      this.env.m.wood,
+    );
     barrel.position.y = 0.48;
     barrel.castShadow = barrel.receiveShadow = true;
     object.add(barrel);
+
+    // Narrow dark seams make the body read as individual coopered staves.
+    const staveGeo = new THREE.CylinderGeometry(0.007, 0.007, 0.82, 5);
+    for (let i = 0; i < 16; i++) {
+      const angle = (i / 16) * Math.PI * 2;
+      const seam = new THREE.Mesh(staveGeo, this.stave);
+      seam.position.set(Math.cos(angle) * 0.299, 0.48, Math.sin(angle) * 0.299);
+      seam.castShadow = true;
+      object.add(seam);
+    }
+
+    // Raised iron hoops catch lantern highlights rather than appearing as flat discs.
+    const hoopGeo = new THREE.TorusGeometry(0.305, 0.025, 7, 28);
     for (const y of [0.18, 0.78]) {
-      const hoop = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 16), this.iron);
+      const hoop = new THREE.Mesh(hoopGeo, this.iron);
+      hoop.rotation.x = Math.PI / 2;
       hoop.position.y = y;
       hoop.castShadow = true;
       object.add(hoop);
@@ -83,11 +101,54 @@ export class Props {
   }
 
   bed(x, z) {
-    this.box(2, 0.3, 1, this.env.m.wood, x, 0.3, z);
+    const wood = this.env.m.wood;
+    const bark = this.env.m.bark;
+    this.box(2, 0.3, 1, wood, x, 0.3, z);
     this.box(1.9, 0.16, 0.92, this.linen, x, 0.52, z);
-    this.box(1.2, 0.07, 0.96, this.cloth, x + 0.32, 0.63, z);
-    this.box(0.35, 0.12, 0.6, this.linen, x - 0.7, 0.65, z);
-    this.box(0.1, 0.95, 1.05, this.env.m.wood, x - 1.02, 0.48, z);
+
+    // A subdivided cloth surface has shallow folds and a soft dropped edge.
+    const blanketGeometry = new THREE.PlaneGeometry(1.24, 0.9, 20, 14);
+    const position = blanketGeometry.attributes.position;
+    for (let i = 0; i < position.count; i++) {
+      const px = position.getX(i);
+      const py = position.getY(i);
+      const edge = Math.max(0, (Math.abs(px) - 0.43) / 0.19);
+      const folds = Math.sin(px * 18 + py * 5.2) * 0.012
+        + Math.sin(py * 23 - px * 4.1) * 0.007
+        + Math.cos(px * 9 + py * 12) * 0.004;
+      position.setZ(i, 0.012 + folds - edge * 0.027);
+    }
+    blanketGeometry.rotateX(-Math.PI / 2);
+    blanketGeometry.computeVertexNormals();
+    const blanket = new THREE.Mesh(blanketGeometry, this.cloth);
+    blanket.position.set(x + 0.31, 0.655, z);
+    blanket.castShadow = true;
+    blanket.receiveShadow = true;
+    this.env.statics.add(blanket);
+
+    // Soft, rounded pillow rather than a hard rectangular block.
+    const pillow = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 18, 12),
+      this.linen,
+    );
+    pillow.position.set(x - 0.69, 0.68, z);
+    pillow.scale.set(0.24, 0.085, 0.31);
+    pillow.castShadow = true;
+    pillow.receiveShadow = true;
+    this.env.statics.add(pillow);
+
+    // Individual rails and pegs expose the bed's timber construction.
+    for (const side of [-1, 1]) {
+      this.box(1.82, 0.12, 0.075, bark, x, 0.39, z + side * 0.45);
+      for (const end of [-0.78, 0.78]) {
+        const peg = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), this.iron);
+        peg.position.set(x + end, 0.4, z + side * 0.49);
+        this.env.statics.add(peg);
+      }
+    }
+    this.box(0.1, 0.95, 1.05, wood, x - 1.02, 0.48, z);
+    this.box(0.12, 0.9, 0.12, bark, x - 1.02, 0.5, z - 0.43);
+    this.box(0.12, 0.9, 0.12, bark, x - 1.02, 0.5, z + 0.43);
     this.env.collide(x, z, 2.1, 1.05);
   }
 
@@ -121,7 +182,22 @@ export class Props {
     this.box(1.1, 2.1, 0.55, wood, x, 1.05, z);
     this.box(1.2, 0.12, 0.62, bark, x, 2.16, z);
     this.box(0.03, 1.9, 0.57, bark, x, 1.05, z);
-    for (const dx of [-0.1, 0.1]) this.box(0.05, 0.15, 0.6, this.iron, x + dx, 1.1, z);
+
+    // Recessed door panels, a center stile and separate dark-metal pulls.
+    for (const side of [-1, 1]) {
+      this.box(0.43, 1.55, 0.025, this.cloth, x + side * 0.27, 1.12, z + 0.292);
+      this.box(0.48, 0.055, 0.055, bark, x + side * 0.27, 1.92, z + 0.3);
+      this.box(0.48, 0.055, 0.055, bark, x + side * 0.27, 0.32, z + 0.3);
+      const pull = new THREE.Mesh(
+        new THREE.SphereGeometry(0.035, 10, 8),
+        this.iron,
+      );
+      pull.position.set(x + side * 0.1, 1.1, z + 0.345);
+      this.env.statics.add(pull);
+      for (const y of [0.5, 1.65]) {
+        this.box(0.035, 0.12, 0.045, this.iron, x + side * 0.48, y, z + 0.31);
+      }
+    }
     this.env.collide(x, z, 1.1, 0.55);
   }
 
