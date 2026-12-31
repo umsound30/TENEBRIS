@@ -66,7 +66,7 @@ export class AssetLoader {
     // pack has been generated with blender/build_tenebris_assets.py.
     onProgress(0.9, 'Loading Blender-authored world assets');
     const modelLoader = new GLTFLoader();
-    const modelNames = ['watcher', 'house', 'tree', 'table', 'chair', 'bed', 'wardrobe', 'chest', 'shelf', 'radio'];
+    const modelNames = ['watcher', 'house', 'tree', 'table', 'chair', 'bed', 'wardrobe', 'chest', 'shelf', 'crate', 'barrel', 'cart', 'well', 'scarecrow', 'rock', 'radio'];
     await Promise.all(modelNames.map(async (name) => {
       try {
         this.models[name] = await modelLoader.loadAsync(
