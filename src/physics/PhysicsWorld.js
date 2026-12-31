@@ -98,7 +98,9 @@ export class PhysicsWorld {
     const controller = this.world.createCharacterController(0.01);
     controller.setSlideEnabled(true);
     controller.setApplyImpulsesToDynamicBodies(true);
-    controller.setAutostep(0.35, 0.2, true);
+    // Rapier's JavaScript API uses enableAutostep (not setAutostep).
+    // Keep dynamic props out of autostep so the player can push them.
+    controller.enableAutostep(0.35, 0.2, false);
     controller.setMaxSlopeClimbAngle( Math.PI / 3 );
     controller.setMinSlopeSlideAngle(Math.PI / 4);
     this.characterController = { body, collider, controller };
