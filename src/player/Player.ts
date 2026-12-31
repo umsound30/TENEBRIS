@@ -241,7 +241,10 @@ export class Player {
         : 1.4;
       audio.rustle(this.crouched ? 0.4 : 1);
     }
-    this.game.noise(this.x, this.z, radius);
+    this.game.noise(this.x, this.z, radius, {
+      kind: this.crouched ? 'crouched-step' : running ? 'sprint-step' : 'footstep',
+      confidence: this.crouched ? 0.22 : running ? 0.9 : 0.55,
+    });
   }
 
   tryMove(dx: number, dy: number, dz: number): void {
