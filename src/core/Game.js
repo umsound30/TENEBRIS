@@ -29,7 +29,6 @@ export class Game {
 
   async init() {
     this.save = new SaveManager();
-    this.physics = await new PhysicsWorld().init();
     this.settings = new Settings(this);
     this.view = new SceneManager(this.canvas);
     this.assets = new AssetLoader();
@@ -37,6 +36,7 @@ export class Game {
     this.menu = new MainMenu(this);
 
     const progress = this.menu.showLoading();
+    this.physics = await new PhysicsWorld().init();
     await this.assets.load(progress);
 
     this.hud = new HUD(this.ui);
