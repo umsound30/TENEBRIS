@@ -59,46 +59,47 @@ export class InteriorDetails {
     this.houses.forEach((house, index) => {
       const { x, z, face, w = 6, d = 7 } = house;
 
-      // Uneven floor-board seams and three exposed cross beams make the rooms read
-      // as built spaces rather than empty boxes. All coordinates stay inside walls.
-      const boardMat = index % 2 ? this.materials.darkWood : this.materials.wornWood;
-      const boardCount = 11;
-      for (let i = 0; i < boardCount; i++) {
-        const pz = z - d / 2 + 0.34 + i * ((d - 0.68) / (boardCount - 1));
-        this.box(w - 0.42, 0.018, 0.045, boardMat, x, 0.092, pz);
-      }
-
-      for (const offset of [-1.65, 0, 1.65]) {
-        this.box(0.14, 0.16, d - 0.32, m.wood, x + offset, 2.82, z);
-      }
-
-      // Heavy cross-ties and short diagonal braces expose the roof's timber frame.
-      for (const offset of [-2.15, 0, 2.15]) {
-        this.box(w - 0.5, 0.12, 0.14, m.bark, x, 2.76, z + offset);
-      }
-      for (const side of [-1, 1]) {
-        const brace = this.box(0.11, 0.72, 0.11, m.wood,
-          x + side * (w / 2 - 0.48), 2.43, z - d / 2 + 0.55);
-        brace.rotation.z = side * 0.58;
-      }
-
-      // Individually toned floor planks add subtle age variation between the seams.
-      const plankPalette = [0x66513d, 0x756047, 0x594735, 0x80694f, 0x62503f];
-      for (let plank = 0; plank < 11; plank++) {
-        const pz = z - d / 2 + 0.34 + plank * ((d - 0.68) / 10);
-        const material = new THREE.MeshStandardMaterial({
-          color: plankPalette[(plank + index) % plankPalette.length],
-          roughness: 0.97,
-          metalness: 0,
-        });
-        this.box(w - 0.46, 0.012, 0.53, material, x, 0.086, pz);
-        // Small dark nail heads at the exposed ends of each board.
+      // The Blender house shell already contains authored floorboards and roof
+      // framing. Keep this procedural dressing only for the fallback shell.
+      const blenderShell = Boolean(this.env.models?.house?.scene);
+      if (!blenderShell) {
+        const boardMat = index % 2 ? this.materials.darkWood : this.materials.wornWood;
+        const boardCount = 11;
+        for (let i = 0; i < boardCount; i++) {
+          const pz = z - d / 2 + 0.34 + i * ((d - 0.68) / (boardCount - 1));
+          this.box(w - 0.42, 0.018, 0.045, boardMat, x, 0.092, pz);
+        }
+        for (const offset of [-1.65, 0, 1.65]) {
+          this.box(0.14, 0.16, d - 0.32, m.wood, x + offset, 2.82, z);
+        }
+        for (const offset of [-2.15, 0, 2.15]) {
+          this.box(w - 0.5, 0.12, 0.14, m.bark, x, 2.76, z + offset);
+        }
         for (const side of [-1, 1]) {
-          const nail = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 5), this.materials.iron);
-          nail.scale.set(1, 0.28, 1);
-          nail.position.set(x + side * (w / 2 - 0.38), 0.096, pz);
-          nail.castShadow = false;
-          this.env.statics.add(nail);
+          const brace = this.box(0.11, 0.72, 0.11, m.wood,
+            x + side * (w / 2 - 0.48), 2.43, z - d / 2 + 0.55);
+          brace.rotation.z = side * 0.58;
+        }
+      }
+
+      // The Blender house asset has real board geometry and nail detail already.
+      if (!blenderShell) {
+        const plankPalette = [0x66513d, 0x756047, 0x594735, 0x80694f, 0x62503f];
+        for (let plank = 0; plank < 11; plank++) {
+          const pz = z - d / 2 + 0.34 + plank * ((d - 0.68) / 10);
+          const material = new THREE.MeshStandardMaterial({
+            color: plankPalette[(plank + index) % plankPalette.length],
+            roughness: 0.97,
+            metalness: 0,
+          });
+          this.box(w - 0.46, 0.012, 0.53, material, x, 0.086, pz);
+          for (const side of [-1, 1]) {
+            const nail = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 5), this.materials.iron);
+            nail.scale.set(1, 0.28, 1);
+            nail.position.set(x + side * (w / 2 - 0.38), 0.096, pz);
+            nail.castShadow = false;
+            this.env.statics.add(nail);
+          }
         }
       }
 
