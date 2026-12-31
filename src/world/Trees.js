@@ -89,7 +89,8 @@ export class Trees {
           -0.18 - Math.random() * 0.08,
           Math.sin(angle),
         );
-        limb(parts, tips, new THREE.Vector3(0, 0.16, 0), direction, 0.72 + Math.random() * 0.32, 0.13, 0);
+        // Keep roots out of the foliage sampling points.
+        limb(parts, [], new THREE.Vector3(0, 0.16, 0), direction, 0.72 + Math.random() * 0.32, 0.13, 0);
       }
 
       // Release the source branches once their shared trunk mesh has been built.
