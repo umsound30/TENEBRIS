@@ -82,6 +82,10 @@ export class Props {
     object.position.set(x, y, z);
     object.rotation.y = ry;
     this.env.dynamic.add(object);
+    if (this.authoredModel('crate', object, 0, 0, 0, 0, s / 0.8)) {
+      this.env.dynamicBodies.push({ object, halfExtents: { x: s / 2, y: s / 2, z: s / 2 }, position: { x, y: y + s / 2, z }, rotationY: ry });
+      return;
+    }
     this.box(s, s, s, this.env.m.wood, 0, s / 2, 0, 0, { parent: object });
     for (const h of [0.08, s - 0.08]) {
       this.box(s + 0.04, 0.07, s + 0.04, this.env.m.bark, 0, h, 0, 0, { parent: object });
@@ -91,6 +95,7 @@ export class Props {
 
   barrel(x, z) {
     const object = this.dynamicObject(x, 0, z, { x: 0.32, y: 0.48, z: 0.32 }, 0, 'cylinder', 0.31);
+    if (this.authoredModel('barrel', object, 0, 0, 0)) return;
     const barrel = new THREE.Mesh(
       new THREE.CylinderGeometry(0.3, 0.3, 0.95, 32, 3),
       this.env.m.wood,
@@ -399,6 +404,10 @@ export class Props {
   }
 
   well(x, z) {
+    if (this.authoredModel('well', this.env.statics, x, 0, z)) {
+      this.env.collide(x, z, 2.1, 2.1);
+      return;
+    }
     const { stone, wood, roof } = this.env.m;
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
@@ -413,6 +422,10 @@ export class Props {
   }
 
   cart(x, z) {
+    if (this.authoredModel('cart', this.env.statics, x, 0, z)) {
+      this.env.collide(x, z, 1.8, 2.3);
+      return;
+    }
     const { wood, bark } = this.env.m;
     this.box(1.3, 0.12, 2.2, wood, x, 0.75, z);
     for (const s of [-1, 1]) {
@@ -473,6 +486,10 @@ export class Props {
   }
 
   scarecrow(x, z) {
+    if (this.authoredModel('scarecrow', this.env.statics, x, 0, z)) {
+      this.env.collide(x, z, 0.3, 0.3);
+      return;
+    }
     this.box(0.1, 1.9, 0.1, this.env.m.wood, x, 0.95, z);
     this.box(1.4, 0.08, 0.08, this.env.m.wood, x, 1.45, z);
     this.box(0.5, 0.75, 0.28, this.cloth, x, 1.2, z);
