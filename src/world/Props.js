@@ -439,26 +439,50 @@ export class Props {
   }
 
   fence(x1, z1, x2, z2) {
-    const len = Math.hypot(x2 - x1, z2 - z1);
-    const n = Math.round(len / 0.9);
-    const ry = Math.atan2(x2 - x1, z2 - z1);
-    for (let i = 0; i <= n; i++) {
-      const t = i / n;
-      const post = this.box(0.1, 0.9 + this.random() * 0.2, 0.1, this.env.m.bark, x1 + (x2 - x1) * t, 0.45, z1 + (z2 - z1) * t, ry);
-      post.rotation.z = (this.random() - 0.5) * 0.15;
+    const dx = x2 - x1;
+    const dz = z2 - z1;
+    const len = Math.hypot(dx, dz);
+    const segments = Math.max(1, Math.round(len / 0.9));
+    const segmentLength = len / segments;
+    const ry = Math.atan2(-dz, dx);
+    if (this.env.models?.fence_panel?.scene) {
+      for (let i = 0; i < segments; i++) {
+        const t = (i + 0.5) / segments;
+        this.authoredModel('fence_panel', this.env.statics,
+          x1 + dx * t, 0, z1 + dz * t, ry);
+      }
+    } else {
+      const n = Math.round(len / 0.9);
+      const legacyRy = Math.atan2(dx, dz);
+      for (let i = 0; i <= n; i++) {
+        const t = i / n;
+        const post = this.box(0.1, 0.9 + this.random() * 0.2, 0.1, this.env.m.bark,
+          x1 + dx * t, 0.45, z1 + dz * t, legacyRy);
+        post.rotation.z = (this.random() - 0.5) * 0.15;
+      }
+      for (const y of [0.4, 0.75]) this.box(0.05, 0.08, len, this.env.m.wood,
+        (x1 + x2) / 2, y, (z1 + z2) / 2, legacyRy);
     }
-    for (const y of [0.4, 0.75]) this.box(0.05, 0.08, len, this.env.m.wood, (x1 + x2) / 2, y, (z1 + z2) / 2, ry);
-    this.env.collide((x1 + x2) / 2, (z1 + z2) / 2, Math.abs(x2 - x1) || 0.15, Math.abs(z2 - z1) || 0.15);
+    this.env.collide((x1 + x2) / 2, (z1 + z2) / 2,
+      Math.abs(dx) || 0.15, Math.abs(dz) || 0.15);
   }
 
   grave(x, z) {
     const lean = (this.random() - 0.5) * 0.25;
+    if (this.authoredModel('gravestone', this.env.statics, x, 0, z, 0, 0.9 + this.random() * 0.2)) {
+      this.env.collide(x, z, 0.62, 0.28);
+      return;
+    }
     this.box(0.55, 0.8, 0.14, this.env.m.stone, x, 0.4, z).rotation.z = lean;
     this.cyl(0.275, 0.275, 0.14, this.env.m.stone, x - Math.sin(lean) * 0.4, 0.8, z, Math.PI / 2);
     this.env.collide(x, z, 0.55, 0.2);
   }
 
   woodpile(x, z) {
+    if (this.authoredModel('woodpile', this.env.statics, x, 0, z)) {
+      this.env.collide(x, z, 1.7, 1.1);
+      return;
+    }
     for (let row = 0; row < 4; row++) {
       for (let i = 0; i < 6 - row; i++) {
         this.cyl(0.13, 0.13, 1.1, this.env.m.bark, x + (i - (5 - row) / 2) * 0.27, 0.13 + row * 0.23, z, Math.PI / 2);
@@ -468,6 +492,10 @@ export class Props {
   }
 
   bale(x, z, ry = 0) {
+    if (this.authoredModel('hay_bale', this.env.statics, x, 0, z, ry)) {
+      this.env.collide(x, z, 1.1, 0.9);
+      return;
+    }
     this.box(1.2, 0.65, 0.7, this.hay, x, 0.33, z, ry);
     this.env.collide(x, z, 1.1, 0.9);
   }
@@ -484,6 +512,10 @@ export class Props {
   }
 
   lampPost(x, z) {
+    if (this.authoredModel('lamp_post', this.env.statics, x, 0, z)) {
+      this.env.collide(x, z, 0.3, 0.3);
+      return;
+    }
     this.cyl(0.06, 0.09, 3, this.iron, x, 1.5, z);
     this.box(0.6, 0.06, 0.06, this.iron, x + 0.25, 2.95, z);
     this.box(0.24, 0.3, 0.24, this.iron, x + 0.5, 2.72, z);
