@@ -366,7 +366,7 @@ export class Environment {
     this.box(0.06, 0.06, 0.16, this.m.bark, 0.08 * face, 1.1, door - 0.2, { parent: hinge });
     const entry = new Door({ hinge, collider, swing: -face * 1.7, open });
     this.doors.push(entry);
-    return { door: entry, shelter: { minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2, door: entry, doorway: { x: front, z: cz } } };
+    return { door: entry, shelter: { minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2, door: entry, doorway: { x: front, z: cz }, front, face, cx, cz, eaveY: 3.05, windowOffset: side / 2 + 0.65 } };
   }
 
 
