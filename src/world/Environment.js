@@ -291,10 +291,39 @@ export class Environment {
       for (const y of [1.1, 2.14]) this.box(0.1, 0.1, 1.02, wood, front + face * 0.2, y, wz);
       this.box(0.11, 0.08, 1.08, wood, front + face * 0.24, 1.04, wz);
       this.box(0.08, 0.84, 0.07, wood, front + face * 0.24, 1.62, wz);
+      // A central cross rail and small iron shutter hinges make the window assembly read as carpentry.
+      this.box(0.09, 0.055, 0.88, wood, front + face * 0.25, 1.62, wz);
+      for (const shutterSide of [-1, 1]) {
+        for (const hingeY of [1.28, 1.96]) {
+          this.box(0.045, 0.11, 0.035, this.m.iron, front + face * 0.205, hingeY, wz + shutterSide * 0.62);
+        }
+      }
       for (const s of [-1, 1]) {
         const shutter = this.box(0.1, 0.82, 0.18, wood, front + face * 0.14, 1.62, wz + s * 0.61);
         shutter.rotation.y = face * s * 0.08;
       }
+    }
+
+    // Heavy timber fascia protects the roof edge and frames the tiled silhouette.
+    for (const sx of [-1, 1]) {
+      const fascia = new THREE.Mesh(
+        new THREE.BoxGeometry(0.2, 0.22, d + 1.18),
+        wood,
+      );
+      fascia.position.set(cx + sx * (w / 2 + 0.38), H + 0.02, cz);
+      fascia.rotation.z = sx < 0 ? slopeAngle : -slopeAngle;
+      fascia.castShadow = fascia.receiveShadow = true;
+      this.statics.add(fascia);
+    }
+
+    // Short overlapping ridge caps replace the exposed timber ridge with aged clay.
+    const ridgeCapGeometry = new THREE.CylinderGeometry(0.19, 0.19, 0.86, 12, 1, false);
+    for (let rz = -d / 2 - 0.35; rz < d / 2 + 0.35; rz += 0.72) {
+      const cap = new THREE.Mesh(ridgeCapGeometry, roof);
+      cap.rotation.x = Math.PI / 2;
+      cap.position.set(cx, H + roofRise + 0.035, cz + rz);
+      cap.castShadow = cap.receiveShadow = true;
+      this.statics.add(cap);
     }
 
     // Door jambs and a weathered lintel remain separate from the moving leaf.
@@ -307,6 +336,31 @@ export class Environment {
     hinge.position.set(front, 0, cz - door / 2);
     this.scene.add(hinge);
     this.box(0.1, 2.26, door - 0.04, wood, 0, 1.15, door / 2, { parent: hinge });
+
+    // Six inset-looking vertical boards, cross braces and hand-set rivets detail the door leaf.
+    const doorFace = -face * 0.062;
+    for (let plank = 0; plank < 6; plank++) {
+      const z = 0.12 + plank * 0.205;
+      const board = new THREE.Mesh(
+        new THREE.BoxGeometry(0.014, 2.04, 0.18),
+        plank % 2 ? this.m.bark : wood,
+      );
+      board.position.set(doorFace, 1.15, z);
+      board.castShadow = board.receiveShadow = true;
+      hinge.add(board);
+    }
+    for (const y of [0.36, 1.93]) {
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.095, door - 0.16), this.m.iron);
+      strap.position.set(doorFace * 1.12, y, door / 2);
+      strap.castShadow = true;
+      hinge.add(strap);
+      for (const z of [0.17, door - 0.17]) {
+        const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 6), this.m.iron);
+        rivet.position.set(doorFace * 1.55, y, z);
+        hinge.add(rivet);
+      }
+    }
+
     const collider = this.collide(front, cz, T, door);
     collider.door = true;
     this.box(0.06, 0.06, 0.16, this.m.bark, 0.08 * face, 1.1, door - 0.2, { parent: hinge });
