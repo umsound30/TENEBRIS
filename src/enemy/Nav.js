@@ -70,7 +70,8 @@ export class Nav {
     const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / (CELL / 2));
     for (let s = 0; s <= n; s++) {
       const i = this.cell(a.x + ((b.x - a.x) * s) / n, a.z + ((b.z - a.z) * s) / n);
-      if (this.blocked(i) || this.doorAt[i] >= 0) return false;
+      const doorIndex = this.doorAt[i];
+      if (this.blocked(i) || (doorIndex >= 0 && !this.doors[doorIndex].open)) return false;
     }
     return true;
   }
