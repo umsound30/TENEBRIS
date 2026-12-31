@@ -72,6 +72,38 @@ export class InteriorDetails {
         this.box(0.14, 0.16, d - 0.32, m.wood, x + offset, 2.82, z);
       }
 
+      // Heavy cross-ties and short diagonal braces expose the roof's timber frame.
+      for (const offset of [-2.15, 0, 2.15]) {
+        this.box(w - 0.5, 0.12, 0.14, m.bark, x, 2.76, z + offset);
+      }
+      for (const side of [-1, 1]) {
+        const brace = this.box(0.11, 0.72, 0.11, m.wood,
+          x + side * (w / 2 - 0.48), 2.43, z - d / 2 + 0.55);
+        brace.rotation.z = side * 0.58;
+      }
+
+      // Individually toned floor planks add subtle age variation between the seams.
+      const plankPalette = [0x66513d, 0x756047, 0x594735, 0x80694f, 0x62503f];
+      for (let plank = 0; plank < 11; plank++) {
+        const pz = z - d / 2 + 0.34 + plank * ((d - 0.68) / 10);
+        const material = new THREE.MeshStandardMaterial({
+          color: plankPalette[(plank + index) % plankPalette.length],
+          roughness: 0.97,
+          metalness: 0,
+        });
+        this.box(w - 0.46, 0.012, 0.53, material, x, 0.086, pz);
+        // Small dark nail heads at the exposed ends of each board.
+        for (const side of [-1, 1]) {
+          const nail = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 5), this.materials.iron);
+          nail.scale.set(1, 0.28, 1);
+          nail.position.set(x + side * (w / 2 - 0.38), 0.096, pz);
+          nail.castShadow = false;
+          this.env.statics.add(nail);
+        }
+      }
+
+      this.addDampPatches({ x, z, face, w, d, index });
+
       // Simple baseboards along the three continuous inside walls.
       const insideX = x - face * (w / 2 - 0.22);
       this.box(0.055, 0.16, d - 0.38, this.materials.darkWood, insideX, 0.15, z);
@@ -84,6 +116,65 @@ export class InteriorDetails {
         x - face * (w / 2 - 0.23), 2.15, z - sideOffset(index), this.env.statics);
       soot.material = this.materials.soot;
     });
+  }
+
+  /** Irregular, recessed-looking damp stains break up otherwise clean plaster walls. */
+  addDampPatches({ x, z, face, w, d, index }) {
+    const stainMaterial = new THREE.MeshStandardMaterial({
+      color: 0x4b5148,
+      roughness: 1,
+      metalness: 0,
+      transparent: true,
+      opacity: 0.38,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    });
+    const makeShape = (seed, width, height) => {
+      const shape = new THREE.Shape();
+      const points = 9;
+      for (let i = 0; i < points; i++) {
+        const a = (i / points) * Math.PI * 2;
+        const wobble = 0.78 + ((Math.sin(seed * 7.1 + i * 4.7) + 1) * 0.11);
+        const px = Math.cos(a) * width * 0.5 * wobble;
+        const py = Math.sin(a) * height * 0.5 * wobble;
+        if (i === 0) shape.moveTo(px, py);
+        else shape.lineTo(px, py);
+      }
+      shape.closePath();
+      return new THREE.ShapeGeometry(shape, 2);
+    };
+
+    // The rear interior wall is on the opposite side from the doorway.
+    const insideX = x - face * (w / 2 - 0.22);
+    for (let i = 0; i < 3; i++) {
+      const width = 0.58 + ((index + i) % 3) * 0.24;
+      const height = 0.46 + ((index * 2 + i) % 3) * 0.2;
+      const stain = new THREE.Mesh(makeShape(index * 13 + i, width, height), stainMaterial);
+      stain.rotation.y = face * Math.PI / 2;
+      stain.position.set(
+        insideX + face * 0.019,
+        1.05 + i * 0.57,
+        z - 1.7 + i * 1.42,
+      );
+      stain.castShadow = false;
+      stain.receiveShadow = true;
+      this.env.statics.add(stain);
+    }
+
+    // Smaller tide marks collect near the lower corners of the two side walls.
+    for (const side of [-1, 1]) {
+      const stain = new THREE.Mesh(makeShape(index * 5 + side + 17, 0.72, 0.34), stainMaterial);
+      stain.position.set(
+        x + (side * 0.8),
+        0.62 + (index % 2) * 0.18,
+        z + side * (d / 2 - 0.235),
+      );
+      stain.castShadow = false;
+      stain.receiveShadow = true;
+      this.env.statics.add(stain);
+    }
   }
 
   dressRooms() {
