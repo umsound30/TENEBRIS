@@ -609,6 +609,31 @@ export class Environment {
 
   /** Distant landmark: the chapel and its bell tower. */
   chapel(x, z) {
+    const authoredChapel = this.models?.chapel?.scene;
+    if (authoredChapel) {
+      const model = authoredChapel.clone(true);
+      model.name = 'TENEBRIS_Blender_Chapel';
+      model.position.set(x, 0, z);
+      model.traverse((object) => {
+        if (object.isMesh) {
+          object.castShadow = true;
+          object.receiveShadow = true;
+          object.raycast = () => {};
+        }
+      });
+      this.statics.add(model);
+      // Keep the same walkable doorway and collision boundaries as the original shell.
+      this.collide(x - 4.72, z, 0.55, 14);
+      this.collide(x + 4.72, z, 0.55, 14);
+      this.collide(x, z - 6.72, 9.0, 0.55);
+      this.collide(x - 3.3, z + 6.72, 3.4, 0.55);
+      this.collide(x + 3.3, z + 6.72, 3.4, 0.55);
+      this.collide(x - 1.95, z + 8, 0.6, 4.5);
+      this.collide(x + 1.95, z + 8, 0.6, 4.5);
+      this.collide(x - 1.9, z + 10.15, 0.7, 0.45);
+      this.collide(x + 1.9, z + 10.15, 0.7, 0.45);
+      return;
+    }
     const { stone, roof, wood } = this.m;
     // Build the chapel as a shell, not solid blocks: the aligned entrance can
     // become genuinely walkable when the next chapter opens it.
