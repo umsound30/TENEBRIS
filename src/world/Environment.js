@@ -524,12 +524,44 @@ export class Environment {
   }
 
   table(x, z) {
-    const { wood } = this.m;
-    this.box(1.4, 0.08, 0.8, wood, x, 0.82, z);
-    for (const [dx, dz] of [[-0.6, -0.3], [0.6, -0.3], [-0.6, 0.3], [0.6, 0.3]]) {
-      this.box(0.08, 0.8, 0.08, wood, x + dx, 0.4, z + dz);
+    const { wood, bark, iron } = this.m;
+    // Thick, slightly softened tabletop with individual board seams and a
+    // darker perimeter edge instead of one plain floating rectangular slab.
+    const top = new THREE.Mesh(new RoundedBoxGeometry(1.46, 0.09, 0.86, 3, 0.025), wood);
+    top.position.set(x, 0.82, z);
+    top.castShadow = top.receiveShadow = true;
+    this.statics.add(top);
+    for (let i = -1; i <= 1; i++) {
+      const seam = this.box(1.34, 0.004, 0.006, bark, x, 0.868, z + i * 0.255);
+      seam.castShadow = false;
     }
-    this.collide(x, z, 1.4, 0.8);
+    for (const side of [-1, 1]) {
+      this.box(1.42, 0.035, 0.035, bark, x, 0.765, z + side * 0.395);
+      this.box(0.035, 0.035, 0.76, bark, x + side * 0.69, 0.765, z);
+    }
+
+    // Four subtly tapered legs with collars, apron rails and a lower stretcher.
+    const legPositions = [[-0.61, -0.31], [0.61, -0.31], [-0.61, 0.31], [0.61, 0.31]];
+    for (const [dx, dz] of legPositions) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.066, 0.75, 10), wood);
+      leg.position.set(x + dx, 0.39, z + dz);
+      leg.castShadow = leg.receiveShadow = true;
+      this.statics.add(leg);
+      this.box(0.105, 0.075, 0.105, bark, x + dx, 0.735, z + dz);
+      this.box(0.11, 0.045, 0.11, bark, x + dx, 0.055, z + dz);
+    }
+    for (const side of [-1, 1]) {
+      this.box(1.12, 0.12, 0.055, bark, x, 0.68, z + side * 0.31);
+      this.box(0.055, 0.12, 0.56, bark, x + side * 0.61, 0.68, z);
+      this.box(1.05, 0.045, 0.045, wood, x, 0.28, z + side * 0.25);
+    }
+    // Hand-forged corner plates and small nail heads catch candlelight.
+    for (const [dx, dz] of legPositions) {
+      const plate = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), iron);
+      plate.position.set(x + dx * 0.88, 0.72, z + dz * 1.08);
+      this.statics.add(plate);
+    }
+    this.collide(x, z, 1.46, 0.86);
   }
 
   /** Records where a tree stands; Trees.js draws them all together. */
