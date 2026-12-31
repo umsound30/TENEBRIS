@@ -231,6 +231,9 @@ export class Watcher {
     this.path = [];
     this.goal = null;
     this.lastHeard = null;
+    this.lastSeen = null;
+    this.sight = 0;
+    this.visionRepath = 0;
     this.searchCenter = null;
     this.searchCount = 0;
     this.huntTimer = 0;
@@ -327,6 +330,73 @@ export class Watcher {
     this.path = [];
     this.listen = 0;
     this.repath = 0;
+  }
+
+  /** Field-of-view, obstruction and flashlight exposure checks. The player is only
+   * revealed after a short awareness build-up; lost sight leaves a finite last-known position.
+   */
+  updateVision(dt) {
+    const { player, flashlight, view } = this.game;
+    this.visionRepath = Math.max(0, this.visionRepath - dt);
+    const dx = player.x - this.x;
+    const dz = player.z - this.z;
+    const distance = Math.hypot(dx, dz);
+    const hidden = player.hiding;
+    const flashlightOn = Boolean(flashlight?.on);
+    let beamExposure = false;
+
+    if (!hidden && flashlightOn && distance < 30 && distance > 0.001) {
+      const beam = view.camera.getWorldDirection(new THREE.Vector3());
+      const toWatcher = new THREE.Vector3(-dx, 0, -dz).normalize();
+      beamExposure = beam.x * toWatcher.x + beam.z * toWatcher.z > 0.91
+        && this.nav.clearLine({ x: this.x, z: this.z }, { x: player.x, z: player.z });
+    }
+
+    const range = player.crouched ? 12 : 18;
+    const inRange = distance <= (beamExposure ? 30 : range);
+    const facing = this.body.rotation.y;
+    const forwardX = Math.sin(facing);
+    const forwardZ = Math.cos(facing);
+    const facingDot = distance > 0.001 ? (forwardX * dx + forwardZ * dz) / distance : 1;
+    const inFov = facingDot > (beamExposure ? -0.05 : 0.34);
+    const clear = inRange && this.nav.clearLine({ x: this.x, z: this.z }, { x: player.x, z: player.z });
+    const visible = !hidden && clear && (inFov || beamExposure);
+
+    if (visible && this.grace <= 0) {
+      const visibilityRate = beamExposure ? 2.25 : player.crouched ? 0.72 : 1.15;
+      this.sight = Math.min(1, this.sight + dt * visibilityRate);
+      if (this.sight >= 0.48) {
+        const firstSight = this.state !== 'hunt' || !this.lastSeen;
+        this.lastSeen = { x: player.x, z: player.z, at: this.game.elapsed };
+        this.searchCenter = { x: player.x, z: player.z };
+        this.searchCount = 0;
+        this.alert = 1.5;
+        this.state = 'hunt';
+        this.huntTimer = Math.max(this.huntTimer, 8);
+        if (firstSight) this.roar();
+        if (this.visionRepath <= 0) {
+          this.setGoal(player.x, player.z);
+          this.path = [];
+          this.visionRepath = 0.42;
+        }
+        return true;
+      }
+    } else {
+      this.sight = Math.max(0, this.sight - dt * 0.62);
+    }
+
+    // The Watcher pursues the last confirmed position, never the live player through cover.
+    if (this.lastSeen && this.game.elapsed - this.lastSeen.at <= 8 && this.state === 'hunt') {
+      this.huntTimer = Math.max(this.huntTimer, 0.2);
+      if (this.visionRepath <= 0 && !visible) {
+        this.setGoal(this.lastSeen.x, this.lastSeen.z);
+        this.path = [];
+        this.visionRepath = 0.65;
+      }
+    } else if (this.lastSeen && this.game.elapsed - this.lastSeen.at > 8) {
+      this.lastSeen = null;
+    }
+    return false;
   }
 
   /** Distance, approximate obstruction loss and stereo position of creature sounds. */
@@ -463,6 +533,7 @@ export class Watcher {
 
     const { player } = this.game;
     const distance = Math.hypot(player.x - this.x, player.z - this.z);
+    this.updateVision(dt);
     if (player.hiding && this.grace <= 0
       && ['investigate', 'search', 'hunt'].includes(this.state)
       && distance < 2.7) {
