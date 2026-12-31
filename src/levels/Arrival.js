@@ -198,7 +198,7 @@ export class Arrival {
       env.box(1.52, 0.22, 1.72, m.stone, x, 0.12, -18);
     }
 
-    const brass = new THREE.MeshStandardMaterial({
+    const lockBrass = new THREE.MeshStandardMaterial({
       color: 0x8e6c35,
       metalness: 0.72,
       roughness: 0.42,
