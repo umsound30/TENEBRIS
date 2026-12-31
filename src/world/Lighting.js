@@ -5,20 +5,26 @@ export class Lighting {
     this.scene = scene;
     this.lanterns = [];
 
-    scene.add(new THREE.HemisphereLight(0x6f86a8, 0x211b16, 0.82));
+    // Cool, low-intensity sky fill keeps silhouettes readable without flattening shadows.
+    scene.add(new THREE.HemisphereLight(0x788da9, 0x17130f, 0.38));
 
-    const moon = new THREE.DirectionalLight(0x9db6e0, 1.12);
+    const moon = new THREE.DirectionalLight(0x9eb8df, 0.92);
     moon.position.set(22, 35, 10);
     moon.target.position.set(0, 0, -5);
     moon.castShadow = true;
-    moon.shadow.bias = -0.0005;
-    moon.shadow.normalBias = 0.04;
-    Object.assign(moon.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 90 });
+    moon.shadow.bias = -0.00035;
+    moon.shadow.normalBias = 0.035;
+    moon.shadow.radius = 4;
+    moon.shadow.autoUpdate = true;
+    Object.assign(moon.shadow.camera, {
+      left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 100,
+    });
     scene.add(moon, moon.target);
 
+    // A restrained moon disc gives the sky a visible source of direction.
     const disc = new THREE.Mesh(
-      new THREE.CircleGeometry(4, 32),
-      new THREE.MeshBasicMaterial({ color: 0xcfd9e8, fog: false }),
+      new THREE.CircleGeometry(3.2, 48),
+      new THREE.MeshBasicMaterial({ color: 0xd7e0ec, fog: false, toneMapped: false }),
     );
     disc.position.set(80, 68, -150);
     disc.lookAt(0, 0, 0);
@@ -26,23 +32,26 @@ export class Lighting {
   }
 
   lantern(x, y, z, intensity = 9) {
-    const light = new THREE.PointLight(0xffa85c, intensity, 13, 2.0);
+    const light = new THREE.PointLight(0xffa85c, intensity, 15, 2.0);
     light.position.set(x, y, z);
     const glow = new THREE.Mesh(
-      new THREE.SphereGeometry(0.09, 10, 8),
-      new THREE.MeshBasicMaterial({ color: 0xffbd73 }),
+      new THREE.SphereGeometry(0.075, 14, 10),
+      new THREE.MeshBasicMaterial({ color: 0xffbd73, toneMapped: false }),
     );
     glow.position.copy(light.position);
     this.scene.add(light, glow);
-    this.lanterns.push({ light, base: intensity, seed: Math.random() * 10 });
+    this.lanterns.push({ light, glow, base: intensity, seed: Math.random() * 10 });
   }
 
   update(time) {
-    for (const { light, base, seed } of this.lanterns) {
-      const slow = Math.sin(time * 2.1 + seed) * 0.025;
-      const flutter = Math.sin(time * 8.7 + seed * 2.3) * 0.035;
-      const irregular = Math.sin(time * 19.3 + seed * 4.7) * 0.018;
-      light.intensity = base * (0.91 + slow + flutter + irregular);
+    for (const { light, glow, base, seed } of this.lanterns) {
+      // Layered, slightly irregular flicker instead of a uniform sine-wave pulse.
+      const slow = Math.sin(time * 1.7 + seed) * 0.035;
+      const flutter = Math.sin(time * 7.9 + seed * 2.3) * 0.055;
+      const irregular = Math.sin(time * 17.1 + seed * 4.7) * 0.022;
+      const flicker = Math.max(0.72, 0.91 + slow + flutter + irregular);
+      light.intensity = base * flicker;
+      glow.scale.setScalar(0.92 + (flicker - 0.72) * 0.22);
     }
   }
 }
