@@ -58,8 +58,8 @@ async function startGame() {
     return;
   }
 
-  const game = new Game(document.getElementById('view'), ui);
   try {
+    const game = new Game(document.getElementById('view'), ui);
     await game.init();
     if (import.meta.env.DEV) window.__game = game;
   } catch (err) {
