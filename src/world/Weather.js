@@ -97,5 +97,6 @@ export class Weather {
       }
     }
     this.rain.geometry.attributes.position.needsUpdate = true;
+    this.rain.geometry.attributes.aRainSeed.needsUpdate = true;
   }
 }
