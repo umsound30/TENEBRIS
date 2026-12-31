@@ -38,6 +38,9 @@ export class Weather {
     this.rain.raycast = () => {};
     scene.add(this.rain);
     this.shelters = [];
+    this.runoffDrops = null;
+    this.runoffPositions = null;
+    this.runoffSpeeds = null;
     this.rain.position.set(camera.position.x, 0, camera.position.z);
   }
 
@@ -57,6 +60,56 @@ export class Weather {
   setCount(n) {
     this.count = Math.max(0, Math.min(n, MAX));
     this.rain.geometry.setDrawRange(0, this.count * 2);
+  }
+
+  setShelters(shelters) {
+    this.shelters = shelters;
+    // A lightweight particle layer simulates runoff dripping from eaves and
+    // water tracking down exposed window glass. It is one draw call per level.
+    const count = Math.max(1, shelters.length) * 28;
+    this.runoffPositions = new Float32Array(count * 3);
+    this.runoffSpeeds = new Float32Array(count);
+    this.runoffSources = new Array(count);
+    for (let i = 0; i < count; i++) {
+      const shelter = shelters[i % shelters.length];
+      const windowDrop = i % 7 === 0;
+      this.runoffSources[i] = { shelter, windowDrop, seed: Math.random() };
+      this.respawnRunoff(i, true);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(this.runoffPositions, 3));
+    const material = new THREE.PointsMaterial({
+      color: 0xb9cfe0,
+      size: 0.035,
+      transparent: true,
+      opacity: 0.58,
+      depthWrite: false,
+      sizeAttenuation: true,
+    });
+    this.runoffDrops = new THREE.Points(geometry, material);
+    this.runoffDrops.name = 'TENEBRIS_Roof_Runoff';
+    this.runoffDrops.frustumCulled = false;
+    this.runoffDrops.raycast = () => {};
+    this.rain.parent.add(this.runoffDrops);
+  }
+
+  respawnRunoff(index, initial = false) {
+    const source = this.runoffSources[index];
+    const shelter = source.shelter;
+    const o = index * 3;
+    if (source.windowDrop) {
+      const side = source.seed < 0.5 ? -1 : 1;
+      this.runoffPositions[o] = shelter.front + shelter.face * 0.215;
+      this.runoffPositions[o + 1] = initial ? 1.05 + source.seed * 1.05 : 2.05;
+      this.runoffPositions[o + 2] = shelter.cz + side * (shelter.windowOffset ?? 2.05) + (source.seed - 0.5) * 0.52;
+      this.runoffSpeeds[index] = 0.22 + source.seed * 0.22;
+    } else {
+      const side = source.seed < 0.5 ? -1 : 1;
+      this.runoffPositions[o] = side < 0 ? shelter.minX + 0.12 : shelter.maxX - 0.12;
+      this.runoffPositions[o + 1] = initial ? source.seed * shelter.eaveY : shelter.eaveY;
+      this.runoffPositions[o + 2] = shelter.minZ + 0.2 + source.seed * (shelter.maxZ - shelter.minZ - 0.4);
+      this.runoffSpeeds[index] = 1.2 + source.seed * 1.8;
+    }
   }
 
   getIndoorMix(x, z) {
@@ -98,5 +151,15 @@ export class Weather {
     }
     this.rain.geometry.attributes.position.needsUpdate = true;
     this.rain.geometry.attributes.aRainSeed.needsUpdate = true;
+
+    if (this.runoffDrops) {
+      const positions = this.runoffPositions;
+      for (let i = 0; i < this.runoffSpeeds.length; i++) {
+        const o = i * 3;
+        positions[o + 1] -= this.runoffSpeeds[i] * dt;
+        if (positions[o + 1] < 0.04) this.respawnRunoff(i);
+      }
+      this.runoffDrops.geometry.attributes.position.needsUpdate = true;
+    }
   }
 }
