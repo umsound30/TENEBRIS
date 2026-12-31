@@ -40,7 +40,11 @@ export class NoiseDecoy {
       pebble.age += dt;
       pebble.velocity.y -= 12 * dt;
       pebble.mesh.position.addScaledVector(pebble.velocity, dt);
-      if (pebble.mesh.position.y <= 0.09 || pebble.age > 2.8) {
+      const hitWall = pebble.mesh.position.y < 1.8 && this.game.level.colliders.some((wall) =>
+        !wall.off && pebble.mesh.position.x >= wall.minX && pebble.mesh.position.x <= wall.maxX
+        && pebble.mesh.position.z >= wall.minZ && pebble.mesh.position.z <= wall.maxZ,
+      );
+      if (pebble.mesh.position.y <= 0.09 || hitWall || pebble.age > 2.8) {
         const { x, z } = pebble.mesh.position;
         this.game.view.scene.remove(pebble.mesh);
         this.active.splice(i, 1);
