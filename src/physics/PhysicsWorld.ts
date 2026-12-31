@@ -127,26 +127,45 @@ export class PhysicsWorld {
     // Rapier's JavaScript API uses enableAutostep (not setAutostep).
     // Keep dynamic props out of autostep so the player can push them.
     controller.enableAutostep(0.35, 0.2, false);
-    controller.setMaxSlopeClimbAngle( Math.PI / 3 );
+    controller.enableSnapToGround(0.2);
+    controller.setMaxSlopeClimbAngle(Math.PI / 3);
     controller.setMinSlopeSlideAngle(Math.PI / 4);
     this.characterController = { body, collider, controller };
     return this.characterController;
   }
 
-  movePlayer(dx: number, dz: number) {
+  movePlayer(dx: number, dy: number, dz: number) {
     if (!this.characterController) return null;
+
     const { body, collider, controller } = this.characterController;
+
     // Door and gate colliders can be enabled/disabled by the existing gameplay.
     for (const [rect, rapierCollider] of this.staticColliders) {
       const enabled = !rect.off;
-      if (rapierCollider.isEnabled() !== enabled) rapierCollider.setEnabled(enabled);
+      if (rapierCollider.isEnabled() !== enabled) {
+        rapierCollider.setEnabled(enabled);
+      }
     }
-    controller.computeColliderMovement(collider, { x: dx, y: 0, z: dz });
+
+    // Resolve all three axes together so a horizontal move cannot overwrite
+    // the vertical movement from a jump or fall during the same frame.
+    controller.computeColliderMovement(collider, { x: dx, y: dy, z: dz });
     const movement = controller.computedMovement();
     const current = body.translation();
-    const next = { x: current.x + movement.x, y: current.y, z: current.z + movement.z };
+    const next = {
+      x: current.x + movement.x,
+      y: current.y + movement.y,
+      z: current.z + movement.z,
+    };
+
     body.setNextKinematicTranslation(next);
-    return { x: next.x, z: next.z };
+    return {
+      x: next.x,
+      y: next.y,
+      z: next.z,
+      movementY: movement.y,
+      grounded: controller.computedGrounded(),
+    };
   }
 
   step(deltaSeconds: number) {
