@@ -94,6 +94,7 @@ export class PhysicsWorld {
     );
     const controller = this.world.createCharacterController(0.01);
     controller.setSlideEnabled(true);
+    controller.setApplyImpulsesToDynamicBodies(true);
     controller.setAutostep(0.35, 0.2, true);
     controller.setMaxSlopeClimbAngle( Math.PI / 3 );
     controller.setMinSlopeSlideAngle(Math.PI / 4);
