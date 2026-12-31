@@ -39,6 +39,22 @@ export class Props {
     return this.shape(new THREE.CylinderGeometry(top, bottom, h, 12), mat, x, y, z, rx, 0, rz);
   }
 
+  dynamicObject(x, y, z, halfExtents, rotationY = 0, colliderType = 'box', radius = 0) {
+    const object = new THREE.Group();
+    object.position.set(x, y, z);
+    object.rotation.y = rotationY;
+    this.env.dynamic.add(object);
+    this.env.dynamicBodies.push({
+      object,
+      halfExtents,
+      position: { x, y: y + halfExtents.y, z },
+      rotationY,
+      colliderType,
+      radius,
+    });
+    return object;
+  }
+
   crate(x, z, s = 0.7, y = 0) {
     const ry = this.random() * 0.5;
     const object = new THREE.Group();
@@ -53,9 +69,17 @@ export class Props {
   }
 
   barrel(x, z) {
-    this.cyl(0.3, 0.3, 0.95, this.env.m.wood, x, 0.48, z);
-    for (const y of [0.18, 0.78]) this.cyl(0.32, 0.32, 0.06, this.iron, x, y, z);
-    this.env.collide(x, z, 0.62, 0.62);
+    const object = this.dynamicObject(x, 0, z, { x: 0.32, y: 0.48, z: 0.32 }, 0, 'cylinder', 0.31);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.95, 16), this.env.m.wood);
+    barrel.position.y = 0.48;
+    barrel.castShadow = barrel.receiveShadow = true;
+    object.add(barrel);
+    for (const y of [0.18, 0.78]) {
+      const hoop = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 16), this.iron);
+      hoop.position.y = y;
+      hoop.castShadow = true;
+      object.add(hoop);
+    }
   }
 
   bed(x, z) {
@@ -68,14 +92,18 @@ export class Props {
   }
 
   chair(x, z, ry = 0, fallen = false) {
-    const g = new THREE.Group();
+    const g = fallen
+      ? new THREE.Group()
+      : this.dynamicObject(x, 0, z, { x: 0.27, y: 0.38, z: 0.27 }, ry);
     const part = (w, h, d, px, py, pz) => this.env.box(w, h, d, this.env.m.wood, px, py, pz, { parent: g });
     part(0.45, 0.05, 0.45, 0, 0.45, 0);
     part(0.45, 0.55, 0.05, 0, 0.74, -0.2);
     for (const [dx, dz] of [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]]) part(0.05, 0.45, 0.05, dx, 0.22, dz);
-    g.position.set(x, fallen ? 0.22 : 0, z);
-    g.rotation.set(fallen ? Math.PI / 2 : 0, ry, 0, 'YXZ');
-    this.env.statics.add(g);
+    if (fallen) {
+      g.position.set(x, 0.22, z);
+      g.rotation.set(Math.PI / 2, ry, 0, 'YXZ');
+      this.env.statics.add(g);
+    }
   }
 
   shelf(x, z, length = 1.8) {
