@@ -54,9 +54,13 @@ export class Arrival {
     const brass = new THREE.MeshStandardMaterial({ color: 0x9c7430, metalness: 0.8, roughness: 0.55, emissive: 0x1c1304 });
 
     // A fully modeled wooden tabletop radio replaces the placeholder box and LED.
-    this.recorder = createVintageRadio();
+    const authoredRadio = game.assets.models.radio?.scene;
+    this.recorder = authoredRadio
+      ? authoredRadio.clone(true)
+      : createVintageRadio();
     this.recorder.position.set(-9.8, 0.87, 9);
-    this.recorder.rotation.y = -0.12;
+    // Blender-authored GLB faces the opposite local forward axis to the fallback.
+    this.recorder.rotation.y = authoredRadio ? Math.PI - 0.12 : -0.12;
     scene.add(this.recorder);
 
     this.key = new THREE.Group();
