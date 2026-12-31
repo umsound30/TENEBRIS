@@ -143,6 +143,9 @@ export class Player {
 
     this.noiseLevel = Math.max(0, this.noiseLevel - dt * 0.9);
     this.sprintRecoveryDelay = Math.max(0, this.sprintRecoveryDelay - dt);
+    if (this.sprintRecoveryDelay <= 0 && !(length > 0 && !this.crouched && controls.held('ShiftLeft', 'ShiftRight') && this.stamina > 0.5)) {
+      this.stamina = Math.min(100, this.stamina + dt * 19);
+    }
     this.eye += (
       (this.crouched ? CROUCH_EYE : EYE) - this.eye
     ) * Math.min(1, dt * 8);
@@ -153,8 +156,6 @@ export class Player {
       if (running) {
         this.stamina = Math.max(0, this.stamina - dt * 27);
         this.sprintRecoveryDelay = 1.15;
-      } else if (this.sprintRecoveryDelay <= 0) {
-        this.stamina = Math.min(100, this.stamina + dt * 19);
       }
       speed = (this.crouched ? 1.4 : running ? 5.2 : 2.8) * dt;
       forward /= length;
