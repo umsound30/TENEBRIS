@@ -588,7 +588,6 @@ def build_chapel():
     # Tower shell stands at the entrance end; its doorway remains open.
     made.append(cube("Tower west wall", (-1.95, -8, 7), (0.6, 4.5, 14), STONE, 0.04))
     made.append(cube("Tower east wall", (1.95, -8, 7), (0.6, 4.5, 14), STONE, 0.04))
-    made.append(cube("Tower rear wall", (0, -5.75, 7), (3.9, 0.45, 14), STONE, 0.04))
     made.append(cube("Tower front left pier", (-1.9, -10.15, 7), (0.7, 0.45, 14), STONE, 0.04))
     made.append(cube("Tower front right pier", (1.9, -10.15, 7), (0.7, 0.45, 14), STONE, 0.04))
     made.append(cube("Tower upper lintel", (0, -10.15, 9.2), (3.1, 0.45, 9.6), STONE, 0.04))
