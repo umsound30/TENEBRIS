@@ -278,11 +278,12 @@ export class Environment {
           const stagger = row % 2 ? 0.23 : 0;
           const alongRidge = -(d + 1.05) / 2
             + (column + 0.5) * ((d + 1.05) / columns)
-            + stagger;
+            + stagger
+            - (row % 2 ? 0.115 : 0);
           const variation = Math.sin((row + 1) * 12.73 + (column + 1) * 4.91);
           dummy.position.set(
             alongSlope,
-            0.12 + (variation + 1) * 0.006,
+            0.10 + (variation + 1) * 0.006,
             alongRidge,
           );
           dummy.rotation.set(0, variation * 0.018, variation * 0.012);
@@ -327,7 +328,7 @@ export class Environment {
           const object = new THREE.Object3D();
           if (axis === 'x') {
             object.position.set(
-              fixed + outward * (0.055 + Math.abs(jitter) * 0.012),
+              fixed + outward * (0.205 + Math.abs(jitter) * 0.012),
               y + jitter * 0.018,
               value,
             );
@@ -335,7 +336,7 @@ export class Environment {
             object.position.set(
               value,
               y + jitter * 0.018,
-              fixed + outward * (0.055 + Math.abs(jitter) * 0.012),
+              fixed + outward * (0.205 + Math.abs(jitter) * 0.012),
             );
           }
           object.rotation.set(0, rotationY, jitter * 0.018);
