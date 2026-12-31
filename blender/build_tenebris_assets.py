@@ -527,9 +527,9 @@ def build_hay_bale():
     clear_scene()
     materials()
     made = []
-    bale = cube("Compressed irregular hay bale", (0, 0, 0.33), (1.2, 0.7, 0.65), LEAF, 0.12)
-    made.append(bale)
     straw = make_mat("Dry straw fibres", (0.48, 0.36, 0.12), 0.98)
+    bale = cube("Compressed irregular hay bale", (0, 0, 0.33), (1.2, 0.7, 0.65), straw, 0.12)
+    made.append(bale)
     # Dozens of short strands follow the bale surface and catch grazing light.
     for i in range(48):
         x = -0.52 + (i % 12) * 0.095
