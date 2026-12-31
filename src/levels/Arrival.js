@@ -29,7 +29,7 @@ export class Arrival {
     const env = this.env;
 
     env.ground();
-    this.puddles = new Puddles(scene);
+    this.puddles = new Puddles(scene, camera);
 
     // Houses. The first stands open; the rest are shut.
     const houseSpecs = [
