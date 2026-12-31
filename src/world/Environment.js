@@ -309,7 +309,6 @@ export class Environment {
       this.architectureDetails.add(roofGroup);
     }
 
-    tileGeometry.dispose();
   }
 
   /** Add individually shaded, slightly irregular masonry blocks to house exteriors. */
@@ -384,7 +383,6 @@ export class Environment {
       this.architectureDetails.add(blocks);
     }
 
-    blockGeometry.dispose();
   }
 
   table(x, z) {
