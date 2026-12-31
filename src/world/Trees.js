@@ -75,7 +75,8 @@ function limb(parts, tips, start, dir, length, radius, depth) {
 // A few unique trees, instanced many times at different sizes and angles.
 export class Trees {
   constructor(scene, spots, bark, uniforms) {
-    const needles = foliageMaterial(95, uniforms, { needles: true, sway: 0.025 });
+    const broadLeaves = foliageMaterial(104, uniforms, { needles: false, sway: 0.045 });
+    const needles = foliageMaterial(88, uniforms, { needles: true, sway: 0.025 });
     const variants = [0, 1, 2, 3].map((n) => {
       const parts = [];
       const tips = [];
@@ -98,21 +99,21 @@ export class Trees {
       for (const part of parts) part.dispose();
 
       // Two variants are dead; two still carry layered, denser foliage.
-      const leaves = n < 2 ? null : leafCards(420, (i) => {
+      const leaves = n < 2 ? null : leafCards(n === 2 ? 520 : 420, (i) => {
         const center = tips[i % tips.length];
         const point = new THREE.Vector3().randomDirection().multiplyScalar(Math.random() * 0.55).add(center);
         return { point, center };
-      }, 0.75);
-      return { wood, leaves };
+      }, n === 2 ? 0.82 : 0.75);
+      return { wood, leaves, leafMaterial: n === 2 ? broadLeaves : needles };
     });
 
     const o = new THREE.Object3D();
-    variants.forEach(({ wood, leaves }, n) => {
+    variants.forEach(({ wood, leaves, leafMaterial }, n) => {
       const mine = spots.filter((_, i) => i % variants.length === n);
       // Only trees beside the village cast shadows; the distant forest is just silhouette.
       for (const near of [true, false]) {
         const list = mine.filter((t) => (Math.abs(t.x) < 18) === near);
-        for (const [geo, material] of [[wood, bark], [leaves, needles]]) {
+        for (const [geo, material] of [[wood, bark], [leaves, leafMaterial]]) {
           if (!geo || !list.length) continue;
           const mesh = new THREE.InstancedMesh(geo, material, list.length);
           list.forEach(({ x, z, scale }, i) => {
