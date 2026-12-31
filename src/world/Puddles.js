@@ -16,12 +16,16 @@ export class Puddles {
       const geometry = new THREE.CircleGeometry(1, 24);
       this.distortOutline(geometry, this.random() * Math.PI * 2);
 
-      const radiusX = 0.22 + this.random() * 0.48;
-      const radiusZ = 0.32 + this.random() * 0.92;
+      // Most pools gather in shallow roadside drainage channels; a smaller
+      // share remains scattered through the wheel track and muddy centre.
+      const edgePool = this.random() > 0.28;
+      const edgeSide = this.random() > 0.5 ? 1 : -1;
+      const radiusX = edgePool ? 0.2 + this.random() * 0.42 : 0.22 + this.random() * 0.48;
+      const radiusZ = edgePool ? 0.48 + this.random() * 1.18 : 0.32 + this.random() * 0.92;
       geometry.scale(radiusX, radiusZ, 1);
       geometry.rotateX(-Math.PI / 2);
 
-      const x = (this.random() - 0.5) * 3.45;
+      const x = edgePool ? edgeSide * (2.05 + this.random() * 0.92) : (this.random() - 0.5) * 3.45;
       const z = 36 - this.random() * 112;
       geometry.translate(x, 0.022 + this.random() * 0.002, z);
       geometries.push(geometry);
