@@ -340,6 +340,8 @@ export class Arrival {
   update(dt, time) {
     this.lighting.update(time);
     this.weather.update(dt);
+    // Feed the live weather gust into tree and bush vertex animation.
+    this.vegetation.uniforms.uWind.value = 0.72 + (this.weather.wind / 3.4) * 0.65;
     this.puddles.update(time);
     const { state, player, view, audio } = this.game;
     const indoorMix = this.weather.getIndoorMix(player.x, player.z);
