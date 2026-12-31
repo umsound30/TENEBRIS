@@ -79,7 +79,7 @@ export class Grass {
   }
 
   createMaterial() {
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0, side: THREE.DoubleSide });
     mat.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, this.uniforms);
       shader.vertexShader = `uniform float uTime;\nuniform sampler2D uTrample;\n${shader.vertexShader}`.replace(
@@ -112,6 +112,7 @@ export class Grass {
         '#include <normal_fragment_begin>\n normal *= faceDirection;',
       );
     };
+    mat.customProgramCacheKey = () => 'grass-pbr-trample-wind-v1';
     return mat;
   }
 
